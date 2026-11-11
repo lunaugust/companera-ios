@@ -9,7 +9,7 @@ Workstreams for the native iOS rebuild. Tasks marked **blocked** depend on a Mac
   - Measure exported resources and the built app; keep model resources at or under about 1 GB.
   - On an iPhone 15 Pro or newer, record cold-load time, first-token latency, peak memory, generation speed, and Spanish Rioplatense/English conversation quality.
   - Confirm text chat works in airplane mode. If the size or quality target fails, stop and ask the product owner before changing model or size constraints.
-  - Status: the scaffold launches on the owner's iPhone 15 Pro. Apple's iOS group-8 4-bit export succeeded at **916,580,279 bytes (0.854 GiB)**, within the 1 GiB gate. The model probe compiled for iPhone; its built `.app` is about **904 MiB** and unsigned IPA about **753 MiB**. Cold load, first token, peak memory, generation speed, quality, and airplane-mode chat still need validation on the phone.
+  - Status: the scaffold launches on the owner's iPhone 15 Pro. Apple's iOS group-8 4-bit export succeeded at **916,580,279 bytes (0.854 GiB)**, within the 1 GiB gate. The model probe compiled for iPhone; its built `.app` is about **904 MiB** and unsigned IPA about **753 MiB**. Screenshots from the phone in airplane mode show English and Spanish text replies, **1,219.53 s load**, **0.11 s first text**, and **47.7–48.1 output tokens/s**. Clarify whether load was first-launch specialization or repeats on relaunch; peak memory and the owner's quality judgment remain open. The updated memory-reporting probe workflow was cancelled before a build started.
 
 ## Phase 1 — Independent services (parallel)
 

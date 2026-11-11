@@ -4,14 +4,14 @@ Native SwiftUI rebuild of the Compañera personal companion app.
 
 ## Current state
 
-This repository contains the iOS app scaffold, a placeholder chat screen, and compiled but unconnected local memory and voice services. The on-device model is intentionally not included yet: first validate the proposed Core AI model on a supported iPhone and confirm its packaged size, load behavior, and Spanish/English response quality.
+The model feasibility gate passed on an iPhone 15 Pro. The native chat now streams local model replies and connects voice and the three allowlisted memory notes. The integrated app still needs a cloud build and on-device acceptance before it is ready for personal use.
 
 The intended v1 is a personal app for iOS 27 or later, initially targeting iPhone 15 Pro or newer. Chat will run locally with a model bundled in the app. Voice will use iOS speech services, and memory will be kept on-device with explicit Markdown import/export.
 
 ## Open and run
 
 1. Use a Mac with Xcode 27 or later and an iPhone running iOS 27 or later.
-2. Open `Companera.xcodeproj` in Xcode.
+2. Open `CompaneraDevice.xcodeproj` in Xcode for the model-bearing iPhone app. `Companera.xcodeproj` is a simulator compilation target without the model package.
 3. Select the **Companera** app target and set your Apple development team under **Signing & Capabilities**.
 4. Select a supported iPhone or simulator and run the app.
 
@@ -21,13 +21,17 @@ The intended v1 is a personal app for iOS 27 or later, initially targeting iPhon
 
 This checks compilation only. Testing model size, Core AI performance, and speech behavior still requires a supported physical iPhone.
 
-The current app surface is a UI scaffold. Its memory and speech services are compiled into the target but are not connected to the screen; there are no model assets or network backend.
+The iPhone workflow downloads the validated model export and packages an unsigned IPA. It has no network inference backend. Its model artifact is retained for seven days and must be re-exported after it expires.
 
 ## Structure
 
 - `Companera/CompaneraApp.swift` — SwiftUI application entry point.
-- `Companera/Features/Chat/ChatView.swift` — placeholder native chat screen.
-- `Companera.xcodeproj` — iPhone app target and build settings.
+- `Companera/Features/Chat/ChatView.swift` — native chat screen.
+- `Companera/Features/Chat/ChatController.swift` — ephemeral chat state, voice, and approved memory context.
+- `Companera/Features/Chat/OnDeviceModelAdapter.swift` — Core AI model loading and streaming.
+- `CompaneraDevice.xcodeproj` — model-bearing iPhone app.
+- `CompaneraProbe.xcodeproj` — T0 diagnostic app.
+- `Companera.xcodeproj` — simulator compilation target.
 
 ## Model feasibility gate
 

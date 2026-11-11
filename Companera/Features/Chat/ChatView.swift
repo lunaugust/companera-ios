@@ -10,8 +10,14 @@ struct ChatView: View {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 16) {
-                        Text(chat.status).font(.caption).foregroundStyle(.secondary)
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        HStack {
+                            if chat.status.hasPrefix("Preparando") { ProgressView() }
+                            Text(chat.status).font(.caption).foregroundStyle(.secondary)
+                            if let progress = chat.speechProgress, progress < 1 {
+                                Text("Voz \(Int(progress * 100)) %").font(.caption)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
                         if chat.messages.isEmpty { welcome }
                         ForEach(chat.messages) { message in
                             bubble(message).id(message.id)
@@ -32,6 +38,12 @@ struct ChatView: View {
         .background(Color(red: 0.97, green: 0.96, blue: 0.93))
         .task { await chat.start() }
         .sheet(isPresented: $showingMemory) { MemoryView(chat: chat) }
+        .alert("Faltan recursos de voz", isPresented: $chat.needsSpeechAssets) {
+            Button("Instalar") { Task { await chat.toggleRecording(installMissingAssets: true) } }
+            Button("Escribir", role: .cancel) { }
+        } message: {
+            Text("iOS necesita descargar los recursos de voz para este idioma. Podés seguir escribiendo mientras tanto.")
+        }
         .alert("Compañera", isPresented: Binding(
             get: { chat.errorMessage != nil },
             set: { if !$0 { chat.errorMessage = nil } }

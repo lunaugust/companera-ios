@@ -28,6 +28,7 @@ final class ChatController {
     var isGenerating = false
     var isRecording = false
     var speechProgress: Double?
+    var needsSpeechAssets = false
     var speakReplies = false
     var memory = MemorySnapshot()
     var selectedMemoryNote: MemoryNote = .profile
@@ -100,7 +101,7 @@ final class ChatController {
         return String(prompt.suffix(8_000)) + "\nCompañera:"
     }
 
-    func toggleRecording() async {
+    func toggleRecording(installMissingAssets: Bool = false) async {
         if let recording {
             isRecording = false
             self.recording = nil
@@ -111,7 +112,10 @@ final class ChatController {
         do {
             speechProgress = nil
             let language = language.speechLanguage
-            let session = try await NativeSpeechRecognitionService.start(language: language) { [weak self] progress in
+            let session = try await NativeSpeechRecognitionService.start(
+                language: language,
+                installMissingAssets: installMissingAssets
+            ) { [weak self] progress in
                 Task { @MainActor in self?.speechProgress = progress }
             }
             recording = session
@@ -126,6 +130,8 @@ final class ChatController {
                 self?.isRecording = false
                 self?.recording = nil
             }
+        } catch SpeechServiceError.speechAssetsNotInstalled(_) {
+            needsSpeechAssets = true
         } catch { errorMessage = error.localizedDescription }
     }
 

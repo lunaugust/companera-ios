@@ -71,6 +71,14 @@ struct MemoryView: View {
                 do { exportPreview = try notes.previewExport(chat.memory, to: result.get()) }
                 catch { chat.errorMessage = error.localizedDescription }
             }
+            .alert("Memoria", isPresented: Binding(
+                get: { chat.errorMessage != nil },
+                set: { if !$0 { chat.errorMessage = nil } }
+            )) {
+                Button("Entendido") { chat.errorMessage = nil }
+            } message: {
+                Text(chat.errorMessage ?? "")
+            }
         }
     }
 

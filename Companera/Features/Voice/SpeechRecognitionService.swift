@@ -125,7 +125,10 @@ public final class SpeechRecognitionSession: SpeechSession {
             let analyzer = SpeechAnalyzer(modules: [transcriber])
             self.analyzer = analyzer
             let bridge = SpeechAudioInputBridge(converter: converter, continuation: inputContinuation,
-                                               onError: Self.conversionErrorHandler(self))
+                                               onError: Self.conversionErrorHandler(self),
+                                               onLevel: { [updateContinuation] level in
+                                                   updateContinuation.yield(.audioLevel(level))
+                                               })
             inputBridge = bridge
             resultTask = Task { [weak self, transcriber] in
                 do {
@@ -252,10 +255,14 @@ private final class SpeechAudioInputBridge: AudioBufferSink, @unchecked Sendable
     private var isFinished = false
     private var conversionFailure: Error?
     private let onError: @Sendable (Error) -> Void
+    private let onLevel: @Sendable (Float) -> Void
+    private var lastLevelTime: TimeInterval = 0
 
     init(converter: AnalyzerInputConverter, continuation: AsyncStream<AnalyzerInput>.Continuation,
-         onError: @escaping @Sendable (Error) -> Void) {
+         onError: @escaping @Sendable (Error) -> Void,
+         onLevel: @escaping @Sendable (Float) -> Void) {
         self.onError = onError
+        self.onLevel = onLevel
         self.converter = converter
         self.continuation = continuation
     }
@@ -264,6 +271,18 @@ private final class SpeechAudioInputBridge: AudioBufferSink, @unchecked Sendable
         lock.lock()
         defer { lock.unlock() }
         guard !isFinished else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        if now - lastLevelTime >= 0.1, let channel = buffer.floatChannelData?[0], buffer.frameLength > 0 {
+            let count = Int(buffer.frameLength)
+            let stride = buffer.format.isInterleaved ? Int(buffer.format.channelCount) : 1
+            var sum: Float = 0
+            for index in 0..<count {
+                let sample = channel[index * stride]
+                sum += sample * sample
+            }
+            onLevel(sqrt(sum / Float(count)))
+            lastLevelTime = now
+        }
         do {
             for input in try converter.convert(buffer, at: time) {
                 continuation.yield(input)

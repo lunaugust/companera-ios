@@ -277,3 +277,115 @@ private struct SystemTapInvocation: @unchecked Sendable {
         #expect(chat.messages.last?.isComplete == true)
     }
 }
+
+@Test @MainActor func resetRejectsLateGenerationAndClearsHistory() async {
+    let model = ModelStub()
+    model.pauseGeneration = true
+    let chat = ChatController(model: model, speechInput: InputStub(), speechOutput: OutputStub())
+    chat.draft = "first"
+    let send = Task { await chat.send() }
+    while model.generationGate == nil { await Task.yield() }
+    await chat.newConversation()
+    model.generationGate?.resume()
+    await send.value
+    #expect(chat.messages.isEmpty)
+    #expect(chat.draft.isEmpty)
+    #expect(!chat.isGenerating)
+    model.pauseGeneration = false
+    chat.draft = "second"
+    await chat.send()
+    #expect(model.requests.last?.history.isEmpty == true)
+}
+
+@Test @MainActor func stopRejectsLateGenerationUpdates() async {
+    let model = ModelStub()
+    model.pauseGeneration = true
+    let chat = ChatController(model: model, speechInput: InputStub(), speechOutput: OutputStub())
+    chat.draft = "first"
+    let send = Task { await chat.send() }
+    while model.generationGate == nil { await Task.yield() }
+    chat.stopGeneration()
+    let stoppedText = chat.messages.last?.text
+    model.generationGate?.resume()
+    await send.value
+    #expect(chat.messages.last?.text == stoppedText)
+    #expect(!chat.isGenerating)
+}
+
+@Test func voiceTurnIsSubmittedOnceAfterCaptureFinishes() {
+    var voice = VoiceConversationMachine()
+    guard case .startCapture(let capture) = voice.begin().first else { Issue.record("missing capture"); return }
+    _ = voice.captureStarted(capture)
+    voice.recognized("Hola", isFinal: true, operation: capture)
+    #expect(voice.state == .listening)
+    #expect(voice.finishTurn(operation: capture) == [.finishCapture(capture)])
+    #expect(voice.finishTurn(operation: capture).isEmpty)
+    guard case .generate(let text, let generation) = voice.captureFinished(capture).first else { Issue.record("missing generation"); return }
+    #expect(text == "Hola")
+    #expect(voice.captureFinished(capture).isEmpty)
+    guard case .speak(_, let playback) = voice.generated("Hola", operation: generation).first else { Issue.record("missing playback"); return }
+    #expect(voice.playbackFinished(playback).count == 1)
+    #expect(voice.playbackFinished(playback).isEmpty)
+}
+
+@Test func voiceMuteEndAndInterruptRejectStaleCallbacks() {
+    var voice = VoiceConversationMachine()
+    guard case .startCapture(let capture) = voice.begin().first else { Issue.record("missing capture"); return }
+    _ = voice.captureStarted(capture)
+    voice.recognized("hello", isFinal: true, operation: capture)
+    _ = voice.finishTurn(operation: capture)
+    guard case .generate(_, let generation) = voice.captureFinished(capture).first else { Issue.record("missing generation"); return }
+    _ = voice.setMuted(true)
+    guard case .speak(_, let playback) = voice.generated("hello", operation: generation).first else { Issue.record("missing playback"); return }
+    #expect(voice.playbackFinished(playback).isEmpty)
+    #expect(voice.state == .muted)
+    guard case .startCapture(let next) = voice.setMuted(false).first else { Issue.record("missing restart"); return }
+    _ = voice.interruptSession()
+    #expect(voice.captureStarted(next).isEmpty)
+    #expect(voice.state == .interrupted)
+    #expect(!voice.resume().isEmpty)
+    _ = voice.end()
+    #expect(voice.state == .ended)
+    #expect(voice.playbackFinished(playback).isEmpty)
+    #expect(voice.resume().isEmpty)
+}
+
+@Test func voiceEmptyTurnAndStartupFailure() {
+    var voice = VoiceConversationMachine()
+    guard case .startCapture(let capture) = voice.begin().first else { Issue.record("missing capture"); return }
+    _ = voice.captureStarted(capture)
+    _ = voice.finishTurn(operation: capture)
+    guard case .startCapture(let next) = voice.captureFinished(capture).first else { Issue.record("missing restart"); return }
+    #expect(!voice.fail(operation: next).isEmpty)
+    #expect(voice.state == .failed)
+    #expect(voice.captureStarted(next).isEmpty)
+    #expect(!voice.begin().isEmpty)
+}
+
+@Test func voiceTurnRequiresAudioTranscriptAndSustainedSilence() {
+    var detector = VoiceTurnDetector()
+    detector.observeTranscript("hello")
+    #expect(!detector.shouldFinish(at: 10))
+    detector.observe(level: 0.1, at: 10)
+    #expect(!detector.shouldFinish(at: 11.1))
+    detector.observe(level: 0.1, at: 11)
+    #expect(!detector.shouldFinish(at: 12))
+    #expect(detector.shouldFinish(at: 12.3))
+    detector.observeTranscript(" ")
+    #expect(!detector.shouldFinish(at: 20))
+}
+
+@Test func voicePlaybackInterruptionAndStaleGeneration() {
+    var voice = VoiceConversationMachine()
+    guard case .startCapture(let capture) = voice.begin().first else { Issue.record("missing capture"); return }
+    _ = voice.captureStarted(capture)
+    voice.recognized("hello", isFinal: true, operation: capture)
+    _ = voice.finishTurn(operation: capture)
+    guard case .generate(_, let generation) = voice.captureFinished(capture).first else { Issue.record("missing generation"); return }
+    guard case .speak(_, let playback) = voice.generated("reply", operation: generation).first else { Issue.record("missing playback"); return }
+    let effects = voice.interruptPlayback()
+    #expect(effects.first == .stopSpeaking)
+    #expect(effects.count == 2)
+    #expect(voice.playbackFinished(playback).isEmpty)
+    #expect(voice.generated("late", operation: generation).isEmpty)
+}

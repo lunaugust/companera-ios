@@ -24,7 +24,8 @@ final class ChatController {
     var messages: [ChatMessage] = []
     var language: ConversationLanguage = .spanish
     var draft = ""
-    var status = "Preparando modelo local… La primera vez puede tardar unos 20 minutos. Mantené la app abierta."
+    var status = "Preparando modelo local…"
+    private(set) var isModelReady = false
     var errorMessage: String?
     var isGenerating = false
     private(set) var recordingState: RecordingState = .idle
@@ -44,6 +45,8 @@ final class ChatController {
     private var completedHistory: [CompletedExchange] = []
     private var recordingID: UUID?
     private var startupTask: Task<any SpeechSession, Error>?
+    private var generationTask: Task<String, Error>?
+    private var generationID: UUID?
 
     init(model: any ChatModel, speechInput: any SpeechInput, speechOutput: any SpeechOutput) {
         self.model = model
@@ -62,6 +65,7 @@ final class ChatController {
         do {
             try await model.load()
             status = "Modelo local listo"
+            isModelReady = true
         } catch {
             status = "No se pudo cargar el modelo"
             errorMessage = error.localizedDescription
@@ -80,12 +84,22 @@ final class ChatController {
         let answer = ChatMessage(role: .assistant, text: "")
         messages.append(answer)
         isGenerating = true
-        defer { isGenerating = false }
+        let id = UUID()
+        generationID = id
+        defer {
+            if generationID == id { generationID = nil; generationTask = nil; isGenerating = false }
+        }
         status = "Respondiendo en el iPhone…"
         do {
-            let result = try await model.generate(request) { [weak self] partial in
-                self?.updateMessage(answer.id, text: partial)
+            let task = Task {
+                try await model.generate(request) { [weak self] partial in
+                    guard self?.generationID == id else { return }
+                    self?.updateMessage(answer.id, text: partial)
+                }
             }
+            generationTask = task
+            let result = try await task.value
+            guard generationID == id, !task.isCancelled else { return }
             guard !result.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw LocalModelError.emptyResponse
             }
@@ -96,10 +110,31 @@ final class ChatController {
                 errorMessage = "No hay una voz instalada para este idioma."
             }
         } catch {
+            guard generationID == id else { return }
             updateMessage(answer.id, text: "No pude responder ahora. Probá de nuevo.")
             status = "Error del modelo local"
             errorMessage = error.localizedDescription
         }
+    }
+
+    func stopGeneration() {
+        generationID = nil
+        generationTask?.cancel()
+        generationTask = nil
+        isGenerating = false
+        speech.stop()
+        if let index = messages.indices.last, messages[index].role == .assistant, !messages[index].isComplete {
+            if messages[index].text.isEmpty { messages.remove(at: index) }
+        }
+        status = isModelReady ? "Modelo local listo" : "Preparando modelo local…"
+    }
+
+    func newConversation() async {
+        stopGeneration()
+        await cancelRecording()
+        messages.removeAll()
+        completedHistory.removeAll()
+        draft = ""
     }
 
     private func updateMessage(_ id: UUID, text: String, isComplete: Bool = false) {
@@ -183,7 +218,11 @@ final class ChatController {
     }
 
     func cancelRecording() async {
-        guard recordingState != .idle, recordingState != .stopping else { return }
+        guard recordingState != .idle else { return }
+        if recordingState == .stopping {
+            await recordingTask?.value
+            return
+        }
         recordingState = .stopping
         recordingID = nil
         startupTask?.cancel()

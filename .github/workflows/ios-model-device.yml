@@ -10,6 +10,8 @@ on:
       - Companera/Features/Voice/**
       - CompaneraDevice.xcodeproj/**
       - Companera/CompaneraApp.swift
+      - Package.swift
+      - Tests/**
 
 permissions:
   contents: read
@@ -21,6 +23,9 @@ jobs:
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v6
+
+      - name: Test chat and recording logic
+        run: swift test
 
       - name: Download validated model export
         uses: actions/download-artifact@v4
@@ -47,6 +52,9 @@ jobs:
             -destination 'generic/platform=iOS' \
             -jobs 2 \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            DEBUG_INFORMATION_FORMAT=dwarf-with-dsym \
+            INFOPLIST_KEY_CompaneraBuildCommit="$GITHUB_SHA" \
+            INFOPLIST_KEY_CFBundleVersion="$GITHUB_RUN_NUMBER" \
             CODE_SIGNING_ALLOWED=NO \
             build
 
@@ -55,16 +63,24 @@ jobs:
           app="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphoneos/Companera.app"
           /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$app/Info.plist"
           /usr/libexec/PlistBuddy -c 'Print :NSSpeechRecognitionUsageDescription' "$app/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :CompaneraBuildCommit' "$app/Info.plist"
+          printf 'commit=%s\nrun=%s\n' "$GITHUB_SHA" "$GITHUB_RUN_ID" > "$RUNNER_TEMP/build-info.txt"
+          xcodebuild -version >> "$RUNNER_TEMP/build-info.txt"
+          xcrun dwarfdump --uuid "$app/Companera" >> "$RUNNER_TEMP/build-info.txt"
+          ditto -c -k --keepParent "$app.dSYM" "$RUNNER_TEMP/Companera-symbols.zip"
           du -sh "$app" | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           ditto "$app" "$RUNNER_TEMP/ipa/Payload/Companera.app"
           cd "$RUNNER_TEMP/ipa"
-          zip -qry "$RUNNER_TEMP/Companera-local-chat-unsigned.ipa" Payload
-          du -sh "$RUNNER_TEMP/Companera-local-chat-unsigned.ipa" | tee -a "$GITHUB_STEP_SUMMARY"
+          zip -qry "$RUNNER_TEMP/Companera-${GITHUB_SHA}-unsigned.ipa" Payload
+          du -sh "$RUNNER_TEMP/Companera-${GITHUB_SHA}-unsigned.ipa" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Companera-local-chat-unsigned-iphone
-          path: ${{ runner.temp }}/Companera-local-chat-unsigned.ipa
+          name: Companera-${{ github.sha }}-unsigned-iphone
+          path: |
+            ${{ runner.temp }}/Companera-${{ github.sha }}-unsigned.ipa
+            ${{ runner.temp }}/build-info.txt
+            ${{ runner.temp }}/Companera-symbols.zip
           if-no-files-found: error
           retention-days: 7

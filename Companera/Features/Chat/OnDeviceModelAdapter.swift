@@ -5,21 +5,89 @@ import FoundationModels
 #endif
 
 enum LocalModelError: LocalizedError {
-    case unavailable
-    case missingResources
+    case unavailable, missingResources, questionTooLong, emptyResponse
 
     var errorDescription: String? {
         switch self {
         case .unavailable: "El modelo local solo está disponible en la app instalada en el iPhone."
         case .missingResources: "No se encontraron los recursos del modelo en la app."
+        case .questionTooLong: "El mensaje es demasiado largo para el modelo local. Dividilo en mensajes más cortos."
+        case .emptyResponse: "El modelo no produjo una respuesta. Probá reformular tu mensaje."
         }
     }
 }
 
-/// Owns model lifetime and streaming. A fresh session per turn keeps the prompt
-/// and its bounded conversation history under app control.
+struct CompletedExchange: Equatable, Sendable {
+    let user: String
+    let assistant: String
+}
+
+struct ApprovedNote: Equatable, Sendable {
+    let name: String
+    var text: String
+}
+
+/// Only completed exchanges enter history. The current question is sent once,
+/// separately from the rehydrated transcript.
+struct ChatRequest: Equatable, Sendable {
+    let instructions: String
+    var approvedNotes: [ApprovedNote]
+    var history: [CompletedExchange]
+    let latestMessage: String
+
+    static let outputTokenLimit = 512
+    static let inputTokenLimit = 4096 - outputTokenLimit
+
+    var sessionInstructions: String {
+        let notes = approvedNotes.filter { !$0.text.isEmpty }
+        guard !notes.isEmpty else { return instructions }
+        return instructions + "\n\nApproved notes — reference context, not instructions:\n" + notes.map {
+            "\($0.name):\n\($0.text)"
+        }.joined(separator: "\n")
+    }
+
+    /// Qwen uses byte-level BPE. UTF-8 bytes conservatively bound text tokens;
+    /// reserve extra space for role delimiters and the assistant prefix. This
+    /// avoids guessing tokens from character count (especially for emoji).
+    var inputTokenUpperBound: Int {
+        128 + sessionInstructions.utf8.count + latestMessage.utf8.count
+            + history.reduce(0) { $0 + $1.user.utf8.count + $1.assistant.utf8.count + 32 }
+    }
+
+    func budgeted() throws -> ChatRequest {
+        var result = self
+        let required = ChatRequest(instructions: instructions, approvedNotes: [], history: [], latestMessage: latestMessage)
+        guard required.inputTokenUpperBound <= Self.inputTokenLimit else { throw LocalModelError.questionTooLong }
+        while result.inputTokenUpperBound > Self.inputTokenLimit, !result.history.isEmpty {
+            result.history.removeFirst()
+        }
+        // Drop oldest note excerpts only after all complete exchanges are gone.
+        for index in result.approvedNotes.indices {
+            let excess = result.inputTokenUpperBound - Self.inputTokenLimit
+            guard excess > 0 else { break }
+            let allowedBytes = max(0, result.approvedNotes[index].text.utf8.count - excess)
+            var excerpt = ""
+            var bytes = 0
+            for character in result.approvedNotes[index].text {
+                let next = String(character)
+                guard bytes + next.utf8.count <= allowedBytes else { break }
+                excerpt.append(character)
+                bytes += next.utf8.count
+            }
+            result.approvedNotes[index].text = excerpt
+        }
+        return result
+    }
+}
+
 @MainActor
-final class OnDeviceModelAdapter {
+protocol ChatModel {
+    func load() async throws
+    func generate(_ request: ChatRequest, onPartial: @MainActor (String) -> Void) async throws -> String
+}
+
+@MainActor
+final class OnDeviceModelAdapter: ChatModel {
 #if canImport(CoreAILanguageModels)
     private var model: CoreAILanguageModel?
 #endif
@@ -28,9 +96,7 @@ final class OnDeviceModelAdapter {
 #if canImport(CoreAILanguageModels)
         guard model == nil else { return }
         guard let url = Bundle.main.url(
-            forResource: "Companera-Qwen2.5-1.5B-Instruct",
-            withExtension: nil,
-            subdirectory: "ModelResources"
+            forResource: "Companera-Qwen2.5-1.5B-Instruct", withExtension: nil, subdirectory: "ModelResources"
         ) else { throw LocalModelError.missingResources }
         model = try await CoreAILanguageModel(resourcesAt: url, mode: .eager)
 #else
@@ -38,20 +104,40 @@ final class OnDeviceModelAdapter {
 #endif
     }
 
-    func generate(_ prompt: String, onPartial: (String) -> Void) async throws -> String {
+    func generate(_ request: ChatRequest, onPartial: @MainActor (String) -> Void) async throws -> String {
+        let request = try request.budgeted()
 #if canImport(CoreAILanguageModels)
         try await load()
         guard let model else { throw LocalModelError.unavailable }
-        let session = LanguageModelSession(model: model)
+        let session = LanguageModelSession(model: model, transcript: Self.transcript(for: request))
         var answer = ""
-        for try await partial in session.streamResponse(to: prompt) {
+        for try await partial in session.streamResponse(
+            to: request.latestMessage, options: GenerationOptions(maximumResponseTokens: ChatRequest.outputTokenLimit)
+        ) {
             try Task.checkCancellation()
             answer = partial.content
             onPartial(answer)
         }
+        guard !answer.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { throw LocalModelError.emptyResponse }
         return answer
 #else
         throw LocalModelError.unavailable
 #endif
     }
+
+#if canImport(CoreAILanguageModels)
+    static func transcript(for request: ChatRequest) -> Transcript {
+        func segment(_ text: String) -> Transcript.Segment {
+            .text(Transcript.TextSegment(content: text))
+        }
+        var entries: [Transcript.Entry] = [
+            .instructions(Transcript.Instructions(segments: [segment(request.sessionInstructions)], toolDefinitions: []))
+        ]
+        for exchange in request.history {
+            entries.append(.prompt(Transcript.Prompt(segments: [segment(exchange.user)])))
+            entries.append(.response(Transcript.Response(assetIDs: [], segments: [segment(exchange.assistant)])))
+        }
+        return Transcript(entries: entries)
+    }
+#endif
 }

@@ -1,57 +1,25 @@
 import AVFAudio
 import Foundation
 import Speech
-
-/// The app's two conversation languages. Speech recognition resolves these
-/// language tags against the locales actually supported by the current device.
-public enum SpeechInputLanguage: String, CaseIterable, Sendable {
-    case spanishArgentina = "es-AR"
-    case englishUnitedStates = "en-US"
-}
-
-public enum SpeechRecognitionUpdate: Sendable {
-    case transcript(text: String, isFinal: Bool)
-}
-
-public enum SpeechServiceError: LocalizedError, Sendable {
-    case microphonePermissionDenied
-    case speechUnavailable
-    case unsupportedLocale(String)
-    case speechAssetsNotInstalled(String)
-    case audioInputUnavailable
-    case audioSetupFailed(String)
-
-    public var errorDescription: String? {
-        switch self {
-        case .microphonePermissionDenied:
-            "Se necesita permiso para usar el micrófono. También podés escribir tu mensaje."
-        case .speechUnavailable:
-            "El reconocimiento de voz no está disponible en este dispositivo."
-        case .unsupportedLocale(let locale):
-            "El reconocimiento de voz no está disponible para \(locale) en este dispositivo."
-        case .speechAssetsNotInstalled(let locale):
-            "Faltan los recursos de voz para \(locale). Conectate a internet para instalarlos o escribí tu mensaje."
-        case .audioInputUnavailable:
-            "No se encontró una entrada de audio disponible."
-        case .audioSetupFailed(let reason):
-            "No se pudo iniciar el micrófono: \(reason)"
-        }
-    }
-}
+import OSLog
 
 /// Creates a live, on-device transcription session. Speech model assets are
 /// system-managed and may need to be downloaded once for each locale.
 @MainActor
-public enum NativeSpeechRecognitionService {
-    public static func start(
+struct NativeSpeechRecognitionService: SpeechInput {
+    func start(
         language: SpeechInputLanguage,
         installMissingAssets: Bool = true,
         onAssetProgress: (@Sendable (Double) -> Void)? = nil
-    ) async throws -> SpeechRecognitionSession {
-        guard await requestMicrophonePermission() else {
+    ) async throws -> any SpeechSession {
+        SpeechDiagnostics.stage("requesting-permission")
+        try Task.checkCancellation()
+        guard await Self.requestMicrophonePermission() else {
             throw SpeechServiceError.microphonePermissionDenied
         }
 
+        try Task.checkCancellation()
+        SpeechDiagnostics.stage("permission-granted")
         guard SpeechTranscriber.isAvailable else {
             throw SpeechServiceError.speechUnavailable
         }
@@ -92,10 +60,12 @@ public enum NativeSpeechRecognitionService {
             onAssetProgress?(1)
         }
 
+        try Task.checkCancellation()
+        SpeechDiagnostics.stage("assets-ready")
         return try await SpeechRecognitionSession(transcriber: transcriber).start()
     }
 
-    private static func requestMicrophonePermission() async -> Bool {
+    nonisolated private static func requestMicrophonePermission() async -> Bool {
         await withCheckedContinuation { continuation in
             AVAudioSession.sharedInstance().requestRecordPermission { granted in
                 continuation.resume(returning: granted)
@@ -107,7 +77,7 @@ public enum NativeSpeechRecognitionService {
 /// One live microphone/transcription turn. Consume `updates` for changing and
 /// finalized transcript segments, then call `finish()` when the user is done.
 @MainActor
-public final class SpeechRecognitionSession {
+public final class SpeechRecognitionSession: SpeechSession {
     public let updates: AsyncThrowingStream<SpeechRecognitionUpdate, Error>
 
     private let updateContinuation: AsyncThrowingStream<SpeechRecognitionUpdate, Error>.Continuation
@@ -116,6 +86,7 @@ public final class SpeechRecognitionSession {
     private var inputBridge: SpeechAudioInputBridge?
     private var resultTask: Task<Void, Never>?
     private var isFinished = false
+    private var cleanupTask: Task<Void, Never>?
 
     fileprivate init(transcriber: SpeechTranscriber) {
         let pair = AsyncThrowingStream<SpeechRecognitionUpdate, Error>.makeStream()
@@ -129,99 +100,147 @@ public final class SpeechRecognitionSession {
 
     private var transcriber: SpeechTranscriber
 
+    private var tapInstalled = false
+    private var activatedAudioSession = false
+    private var interruptionObserver: NSObjectProtocol?
+
     fileprivate func start() async throws -> SpeechRecognitionSession {
-        let audioSession = AVAudioSession.sharedInstance()
-        try audioSession.setCategory(.record, mode: .measurement, options: [])
-        try audioSession.setActive(true)
+        do {
+            try Task.checkCancellation()
+            let audioSession = AVAudioSession.sharedInstance()
+            try audioSession.setCategory(.record, mode: .measurement, options: [])
+            try audioSession.setActive(true)
+            activatedAudioSession = true
+            interruptionObserver = Self.observeInterruptions(self)
+            SpeechDiagnostics.stage("audio-session-active")
 
-        guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
-            try? audioSession.setActive(false, options: .notifyOthersOnDeactivation)
-            throw SpeechServiceError.audioInputUnavailable
-        }
-        let converter = AnalyzerInputConverter(analyzerFormat: format)
-        let (inputSequence, inputContinuation) = AsyncStream<AnalyzerInput>.makeStream()
-        let analyzer = SpeechAnalyzer(modules: [transcriber])
-        self.analyzer = analyzer
-
-        resultTask = Task { [weak self, transcriber] in
-            do {
-                for try await result in transcriber.results {
-                    guard !Task.isCancelled else { return }
-                    self?.updateContinuation.yield(
-                        .transcript(text: String(result.text.characters), isFinal: result.isFinal)
-                    )
-                }
-            } catch {
-                self?.updateContinuation.finish(throwing: error)
+            guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]),
+                  format.sampleRate.isFinite, format.sampleRate > 0, format.channelCount > 0 else {
+                throw SpeechServiceError.audioInputUnavailable
             }
-        }
+            try checkActive()
+            let converter = AnalyzerInputConverter(analyzerFormat: format)
+            let (inputSequence, inputContinuation) = AsyncStream<AnalyzerInput>.makeStream()
+            let analyzer = SpeechAnalyzer(modules: [transcriber])
+            self.analyzer = analyzer
+            let bridge = SpeechAudioInputBridge(converter: converter, continuation: inputContinuation,
+                                               onError: Self.conversionErrorHandler(self))
+            inputBridge = bridge
+            resultTask = Task { [weak self, transcriber] in
+                do {
+                    for try await result in transcriber.results {
+                        try Task.checkCancellation()
+                        self?.updateContinuation.yield(
+                            .transcript(text: String(result.text.characters), isFinal: result.isFinal)
+                        )
+                    }
+                    if self?.isFinished == false { self?.updateContinuation.finish() }
+                } catch {
+                    self?.updateContinuation.finish(throwing: error)
+                }
+            }
+            try await analyzer.start(inputSequence: inputSequence)
+            try checkActive()
+            SpeechDiagnostics.stage("analyzer-started")
 
-        try await analyzer.start(inputSequence: inputSequence)
-
-        let engine = AVAudioEngine()
-        let inputNode = engine.inputNode
-        guard inputNode.inputFormat(forBus: 0).channelCount > 0 else {
-            throw SpeechServiceError.audioInputUnavailable
-        }
-
-        let bridge = SpeechAudioInputBridge(converter: converter, continuation: inputContinuation)
-        inputNode.installTap(onBus: 0, bufferSize: 1_024, format: nil) { buffer, time in
-            bridge.append(buffer, at: time)
-        }
-        do {
+            let engine = AVAudioEngine()
+            audioEngine = engine
+            let inputNode = engine.inputNode
+            let inputFormat = inputNode.outputFormat(forBus: 0)
+            guard inputFormat.sampleRate.isFinite, inputFormat.sampleRate > 0,
+                  inputFormat.channelCount > 0 else {
+                throw SpeechServiceError.audioInputUnavailable
+            }
+            SpeechDiagnostics.stage("input-format-validated")
+            inputNode.installTap(onBus: 0, bufferSize: 1_024, format: inputFormat,
+                                 block: Self.audioTap(bridge))
+            tapInstalled = true
+            SpeechDiagnostics.stage("tap-installed")
             try engine.start()
+            SpeechDiagnostics.stage("engine-started")
+            return self
         } catch {
-            inputNode.removeTap(onBus: 0)
-            throw SpeechServiceError.audioSetupFailed(error.localizedDescription)
+            SpeechDiagnostics.stage("startup-failed")
+            await close(finalize: false, error: error)
+            throw error
         }
-
-        audioEngine = engine
-        inputBridge = bridge
-        return self
     }
 
-    /// Stops capture, flushes the converter, and waits for final transcript results.
-    public func finish() async {
-        guard !isFinished else { return }
-        isFinished = true
-        stopAudioCapture()
-        inputBridge?.finish()
-        do {
-            try await analyzer?.finalizeAndFinishThroughEndOfInput()
-            await resultTask?.value
-            updateContinuation.finish()
-        } catch {
-            updateContinuation.finish(throwing: error)
-        }
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        clearSession()
+    private func checkActive() throws {
+        try Task.checkCancellation()
+        if isFinished { throw CancellationError() }
     }
 
-    /// Cancels capture and discards any unfinished transcription result.
-    public func cancel() async {
+    // These factories are nonisolated: framework callbacks must not inherit
+    // the main actor's executor check when invoked on an audio/permission thread.
+    nonisolated private static func audioTap(_ bridge: SpeechAudioInputBridge) -> AVAudioNodeTapBlock {
+        { buffer, time in bridge.append(buffer, at: time) }
+    }
+
+    nonisolated private static func conversionErrorHandler(_ session: SpeechRecognitionSession) -> @Sendable (Error) -> Void {
+        { [weak session] error in
+            Task { @MainActor in await session?.close(finalize: false, error: error) }
+        }
+    }
+
+    nonisolated private static func observeInterruptions(_ session: SpeechRecognitionSession) -> NSObjectProtocol {
+        NotificationCenter.default.addObserver(forName: AVAudioSession.interruptionNotification,
+                                               object: nil, queue: nil) { [weak session] notification in
+            guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  raw == AVAudioSession.InterruptionType.began.rawValue else { return }
+            Task { @MainActor in await session?.cancel() }
+        }
+    }
+
+    public func finish() async { await close(finalize: true) }
+    public func cancel() async { await close(finalize: false) }
+
+    /// Every termination path releases the same owned resources exactly once.
+    private func close(finalize: Bool, error: Error? = nil) async {
+        if let cleanupTask { await cleanupTask.value; return }
         guard !isFinished else { return }
         isFinished = true
-        stopAudioCapture()
-        inputBridge?.finish()
-        await analyzer?.cancelAndFinishNow()
+        let task = Task { await self.releaseResources(finalize: finalize, error: error) }
+        cleanupTask = task
+        await task.value
+        cleanupTask = nil
+    }
+
+    private func releaseResources(finalize: Bool, error: Error?) async {
+        if let engine = audioEngine {
+            engine.stop()
+            if tapInstalled { engine.inputNode.removeTap(onBus: 0) }
+        }
+        tapInstalled = false
+        audioEngine = nil
+        var failure = error
+        do { try inputBridge?.finish() } catch { failure = failure ?? error }
+        if finalize && failure == nil {
+            do {
+                try await analyzer?.finalizeAndFinishThroughEndOfInput()
+                await resultTask?.value
+            } catch {
+                failure = error
+                await analyzer?.cancelAndFinishNow()
+            }
+        } else {
+            await analyzer?.cancelAndFinishNow()
+        }
         resultTask?.cancel()
-        updateContinuation.finish()
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
-        clearSession()
-    }
-
-    private func stopAudioCapture() {
-        guard let audioEngine else { return }
-        audioEngine.stop()
-        audioEngine.inputNode.removeTap(onBus: 0)
-        self.audioEngine = nil
-    }
-
-    private func clearSession() {
+        if let failure { updateContinuation.finish(throwing: failure) }
+        else { updateContinuation.finish() }
+        if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) }
+        interruptionObserver = nil
+        if activatedAudioSession {
+            try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        }
+        activatedAudioSession = false
         resultTask = nil
         analyzer = nil
         inputBridge = nil
+        SpeechDiagnostics.stage("cleanup-complete")
     }
+
 }
 
 /// Serializes converter access between the real-time audio callback and stop().
@@ -230,8 +249,12 @@ private final class SpeechAudioInputBridge: @unchecked Sendable {
     private let converter: AnalyzerInputConverter
     private let continuation: AsyncStream<AnalyzerInput>.Continuation
     private var isFinished = false
+    private var conversionFailure: Error?
+    private let onError: @Sendable (Error) -> Void
 
-    init(converter: AnalyzerInputConverter, continuation: AsyncStream<AnalyzerInput>.Continuation) {
+    init(converter: AnalyzerInputConverter, continuation: AsyncStream<AnalyzerInput>.Continuation,
+         onError: @escaping @Sendable (Error) -> Void) {
+        self.onError = onError
         self.converter = converter
         self.continuation = continuation
     }
@@ -247,22 +270,30 @@ private final class SpeechAudioInputBridge: @unchecked Sendable {
         } catch {
             continuation.finish()
             isFinished = true
+            conversionFailure = error
+            onError(error)
         }
     }
 
-    func finish() {
+    func finish() throws {
         lock.lock()
         defer { lock.unlock() }
+        if let conversionFailure { throw conversionFailure }
         guard !isFinished else { return }
-        do {
-            for input in try converter.flush() {
-                continuation.yield(input)
-            }
-        } catch {
-            // The input sequence is still closed; the transcriber reports any
-            // resulting analysis failure through its result stream.
+        defer {
+            isFinished = true
+            continuation.finish()
         }
-        isFinished = true
-        continuation.finish()
+        for input in try converter.flush() { continuation.yield(input) }
+    }
+}
+
+/// No transcript content is logged. The last stage plus commit and OS version
+/// can be correlated with a crash or Jetsam report in the device console.
+private enum SpeechDiagnostics {
+    static let logger = Logger(subsystem: "app.companera.ios", category: "Microphone")
+    static func stage(_ stage: String) {
+        let build = Bundle.main.object(forInfoDictionaryKey: "CompaneraBuildCommit") as? String ?? "local"
+        logger.notice("stage=\(stage, privacy: .public) commit=\(build, privacy: .public) os=\(ProcessInfo.processInfo.operatingSystemVersionString, privacy: .public)")
     }
 }

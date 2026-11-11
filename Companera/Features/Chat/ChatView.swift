@@ -1,7 +1,9 @@
 import SwiftUI
 
 struct ChatView: View {
-    @State private var chat = ChatController()
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var chat = ChatController(model: OnDeviceModelAdapter(), speechInput: NativeSpeechRecognitionService(),
+                                                      speechOutput: NativeSpeechSynthesisService())
     @State private var showingMemory = false
 
     var body: some View {
@@ -38,6 +40,9 @@ struct ChatView: View {
         .background(Color(red: 0.97, green: 0.96, blue: 0.93))
         .preferredColorScheme(.light)
         .task { await chat.start() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .background { Task { await chat.cancelRecording() } }
+        }
         .sheet(isPresented: $showingMemory) { MemoryView(chat: chat) }
         .alert("Faltan recursos de voz", isPresented: $chat.needsSpeechAssets) {
             Button("Instalar") { Task { await chat.toggleRecording(installMissingAssets: true) } }
@@ -102,7 +107,7 @@ struct ChatView: View {
             if message.role == .user { Spacer(minLength: 40) }
             VStack(alignment: .leading, spacing: 10) {
                 Text(message.text.isEmpty ? "…" : message.text).textSelection(.enabled)
-                if message.role == .assistant && !message.text.isEmpty && !chat.isGenerating {
+                if message.role == .assistant && message.isComplete {
                     Button("Proponer como recuerdo") {
                         chat.memoryDraft = message.text
                         showingMemory = true
@@ -127,6 +132,7 @@ struct ChatView: View {
                 Image(systemName: chat.isRecording ? "stop.fill" : "mic")
                     .frame(width: 44, height: 44)
             }
+            .disabled(!chat.canToggleRecording)
             .accessibilityLabel(chat.isRecording ? "Detener grabación" : "Dictar mensaje")
             Button { Task { await chat.send() } } label: {
                 Image(systemName: "arrow.up")
@@ -134,7 +140,7 @@ struct ChatView: View {
                     .foregroundStyle(.white)
                     .background(.green, in: Circle())
             }
-            .disabled(chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || chat.isGenerating)
+            .disabled(chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !chat.canSend)
             .accessibilityLabel("Enviar mensaje")
         }
         .frame(maxWidth: 660)

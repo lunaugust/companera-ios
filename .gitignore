@@ -13,3 +13,7 @@ Package.resolved
 
 # macOS
 .DS_Store
+
+# Python verification
+__pycache__/
+*.pyc

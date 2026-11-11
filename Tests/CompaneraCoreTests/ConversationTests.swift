@@ -517,3 +517,31 @@ private struct SystemTapInvocation: @unchecked Sendable {
     #expect(input.sessions.count == 2)
     voice.end()
 }
+
+@MainActor private final class VoiceGenerationGate {
+    var continuation: CheckedContinuation<String?, Never>?
+    func generate() async -> String? {
+        await withCheckedContinuation { continuation = $0 }
+    }
+}
+
+@Test @MainActor func coordinatorWaitsForCancelledGenerationBeforeCapturingAgain() async {
+    let input = VoiceInputStub()
+    let gate = VoiceGenerationGate()
+    let voice = VoiceConversationCoordinator(input: input, output: VoiceOutputStub(), language: .englishUnitedStates,
+        generate: { _ in await gate.generate() }, cancelGeneration: {})
+    voice.start()
+    while input.sessions.isEmpty || voice.state != .listening { await Task.yield() }
+    input.sessions[0].continuation.yield(.transcript(text: "Hello", isFinal: true))
+    while voice.transcript != "Hello" { await Task.yield() }
+    voice.finishTurn()
+    while gate.continuation == nil { await Task.yield() }
+    voice.interruptSession()
+    voice.resume()
+    for _ in 0..<10 { await Task.yield() }
+    #expect(input.sessions.count == 1)
+    gate.continuation?.resume(returning: "stale reply")
+    while input.sessions.count < 2 || voice.state != .listening { await Task.yield() }
+    #expect(voice.state == .listening)
+    voice.end()
+}

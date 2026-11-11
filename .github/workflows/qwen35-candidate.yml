@@ -1,0 +1,44 @@
+name: Inspect Qwen3.5 candidate
+
+on:
+  workflow_dispatch:
+    inputs:
+      download:
+        description: Download and checksum the pinned candidate (about 1.1 GB)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+      - name: Inspect candidate and preserve gate status
+        id: inspect
+        env:
+          DOWNLOAD: ${{ inputs.download }}
+        run: |
+          set +e
+          if [ "$DOWNLOAD" = "true" ]; then
+            python3 scripts/qwen35_candidate.py --download "$RUNNER_TEMP/qwen35" > "$RUNNER_TEMP/qwen35-report.json"
+          else
+            python3 scripts/qwen35_candidate.py > "$RUNNER_TEMP/qwen35-report.json"
+          fi
+          status=$?
+          cat "$RUNNER_TEMP/qwen35-report.json"
+          echo "gate_status=$status" >> "$GITHUB_OUTPUT"
+      - name: Upload candidate report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qwen35-candidate-report-${{ github.sha }}
+          path: ${{ runner.temp }}/qwen35-report.json
+      - name: Enforce the model gates
+        if: steps.inspect.outputs.gate_status != '0'
+        run: |
+          echo 'Candidate did not pass all model gates. See the report artifact.'
+          exit 1

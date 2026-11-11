@@ -13,3 +13,11 @@ Package.resolved
 
 # macOS
 .DS_Store
+
+# Python verification
+__pycache__/
+*.pyc
+
+# Generated device-probe model resources
+Companera/ModelResources/*
+!Companera/ModelResources/.keep

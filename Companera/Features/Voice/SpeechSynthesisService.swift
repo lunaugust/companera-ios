@@ -14,7 +14,7 @@ public struct SpeechVoiceOption: Identifiable, Sendable, Hashable {
 /// Text-to-speech backed by the voices currently available on this iPhone.
 /// Voice availability and names are system-managed and can vary by device.
 @MainActor
-public final class NativeSpeechSynthesisService: NSObject, AVSpeechSynthesizerDelegate {
+public final class NativeSpeechSynthesisService: NSObject, AVSpeechSynthesizerDelegate, SpeechOutput {
     private let synthesizer = AVSpeechSynthesizer()
 
     public override init() {
@@ -63,6 +63,10 @@ public final class NativeSpeechSynthesisService: NSObject, AVSpeechSynthesizerDe
         utterance.rate = min(max(rate, AVSpeechUtteranceMinimumSpeechRate), AVSpeechUtteranceMaximumSpeechRate)
         synthesizer.speak(utterance)
         return true
+    }
+
+    func speakReply(_ text: String, languageCode: String) -> Bool {
+        speak(text, languageCode: languageCode)
     }
 
     public var isSpeaking: Bool { synthesizer.isSpeaking }

@@ -1,0 +1,67 @@
+name: Export iPhone model for feasibility check
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/model-feasibility.yml
+
+permissions:
+  contents: read
+
+jobs:
+  export-model:
+    runs-on: xcode-27
+    timeout-minutes: 180
+    steps:
+      - name: Check out app
+        uses: actions/checkout@v6
+
+      - name: Check toolchain and free space
+        run: |
+          xcodebuild -version
+          df -h .
+
+      - name: Check out Apple's Core AI export recipes
+        run: |
+          git clone https://github.com/apple/coreai-models.git "$RUNNER_TEMP/coreai-models"
+          git -C "$RUNNER_TEMP/coreai-models" checkout 0bfb548d15729b49c1e2c9049e46548626db98ae
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+
+      - name: Export Qwen2.5 1.5B Instruct for iOS
+        working-directory: ${{ runner.temp }}/coreai-models
+        run: |
+          uv run --no-dev --locked coreai.llm.export qwen2.5-1.5b-instruct \
+            --platform iOS \
+            --compression 4bit_weight_palettized_group8 \
+            --output-dir "$RUNNER_TEMP/model-export" \
+            --output-name Companera-Qwen2.5-1.5B-Instruct
+
+      - name: Measure exported resources
+        id: measure
+        run: |
+          python3 scripts/measure_model.py \
+            "$RUNNER_TEMP/model-export/Companera-Qwen2.5-1.5B-Instruct" \
+            "$RUNNER_TEMP/model-report.json" \
+            "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload measurement
+        if: always() && steps.measure.outcome != 'skipped'
+        uses: actions/upload-artifact@v4
+        with:
+          name: model-size-report
+          path: ${{ runner.temp }}/model-report.json
+          if-no-files-found: ignore
+
+      - name: Upload model resources when within size target
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Companera-Qwen2.5-1.5B-Instruct-ios
+          path: ${{ runner.temp }}/model-export/Companera-Qwen2.5-1.5B-Instruct/
+          include-hidden-files: true
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 7

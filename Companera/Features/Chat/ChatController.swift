@@ -58,6 +58,7 @@ final class ChatController {
     private var memoryStore: LocalMemoryStore?
     private var recording: (any SpeechSession)?
     private var recordingTask: Task<Void, Never>?
+    private var recordingCancellationTask: Task<Void, Never>?
 
     private func describe(_ error: Error) -> String {
         if let modelError = error as? LocalModelError { return modelError.description(for: language) }
@@ -264,6 +265,10 @@ final class ChatController {
     }
 
     func cancelRecording() async {
+        if let recordingCancellationTask {
+            await recordingCancellationTask.value
+            return
+        }
         guard recordingState != .idle else { return }
         if recordingState == .stopping {
             await recordingTask?.value
@@ -272,14 +277,19 @@ final class ChatController {
         recordingState = .stopping
         recordingID = nil
         startupTask?.cancel()
-        if let task = startupTask, let session = try? await task.value { await session.cancel() }
-        startupTask = nil
-        await recording?.cancel()
-        recordingTask?.cancel()
-        await recordingTask?.value
-        recordingTask = nil
-        recording = nil
-        recordingState = .idle
+        let cleanup = Task {
+            if let task = startupTask, let session = try? await task.value { await session.cancel() }
+            startupTask = nil
+            await recording?.cancel()
+            recordingTask?.cancel()
+            await recordingTask?.value
+            recordingTask = nil
+            recording = nil
+            recordingState = .idle
+        }
+        recordingCancellationTask = cleanup
+        await cleanup.value
+        recordingCancellationTask = nil
     }
 
     func refreshMemory() async throws {

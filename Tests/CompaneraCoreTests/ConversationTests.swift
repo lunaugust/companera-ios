@@ -73,6 +73,8 @@ private final class SessionStub: SpeechSession {
     let continuation: AsyncThrowingStream<SpeechRecognitionUpdate, Error>.Continuation
     var cancelled = false
     var finishes = 0
+    var pauseCancel = false
+    var cancelGate: CheckedContinuation<Void, Never>?
     var pauseFinish = false
     var finishGate: CheckedContinuation<Void, Never>?
     init() {
@@ -85,7 +87,11 @@ private final class SessionStub: SpeechSession {
         if pauseFinish { await withCheckedContinuation { finishGate = $0 } }
         continuation.finish()
     }
-    func cancel() async { cancelled = true; continuation.finish() }
+    func cancel() async {
+        if pauseCancel { await withCheckedContinuation { cancelGate = $0 } }
+        cancelled = true
+        continuation.finish()
+    }
 }
 
 @MainActor
@@ -637,4 +643,26 @@ private struct SystemTapInvocation: @unchecked Sendable {
     #expect(throws: Qwen35BudgetError.self) {
         try Qwen35ContextBudget.fit(instructions: "system", note: "", history: [], question: String(repeating: "😀", count: 1000), count: count)
     }
+}
+
+@Test @MainActor func concurrentRecordingCancellationsWaitForCleanup() async {
+    let input = InputStub()
+    let chat = ChatController(model: ModelStub(), speechInput: input, speechOutput: OutputStub())
+    let start = Task { await chat.toggleRecording() }
+    while input.gate == nil { await Task.yield() }
+    input.gate?.resume()
+    await start.value
+    input.session.pauseCancel = true
+    let first = Task { await chat.cancelRecording() }
+    while input.session.cancelGate == nil { await Task.yield() }
+    var secondFinished = false
+    let second = Task { await chat.cancelRecording(); secondFinished = true }
+    for _ in 0..<10 { await Task.yield() }
+    #expect(!secondFinished)
+    input.session.pauseCancel = false
+    input.session.cancelGate?.resume()
+    await first.value
+    await second.value
+    #expect(input.session.cancelled)
+    #expect(chat.recordingState == .idle)
 }

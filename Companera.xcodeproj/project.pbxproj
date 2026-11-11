@@ -126,7 +126,7 @@
 			productRefGroup = D10000000000000000000003 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
-			targets = (E10000000000000000000001 /* Companera */;);
+			targets = (E10000000000000000000001 /* Companera */);
 		};
 /* End PBXProject section */
 
@@ -171,6 +171,7 @@
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 6.0;
 			};
+		};
 		F10000000000000000000004 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -191,6 +192,7 @@
 				SDKROOT = iphoneos;
 				SWIFT_VERSION = 6.0;
 			};
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -234,6 +236,7 @@
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
+		};
 		F10000000000000000000006 = {
 			isa = XCBuildConfiguration;
 			buildSettings = {

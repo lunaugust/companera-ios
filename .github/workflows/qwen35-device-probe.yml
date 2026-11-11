@@ -6,6 +6,7 @@ on:
     paths:
       - .github/workflows/qwen35-device-probe.yml
       - Companera/Qwen35ProbeApp.swift
+      - Companera/Features/Chat/Qwen35ContextBudget.swift
       - CompaneraQwen35Probe.xcodeproj/**
       - scripts/qwen35_candidate.py
 
@@ -61,7 +62,15 @@ jobs:
           cd "$RUNNER_TEMP/qwen35-ipa"
           zip -qry "$RUNNER_TEMP/Qwen35-diagnostic-${GITHUB_SHA}-unsigned.ipa" Payload
           du -sk "$RUNNER_TEMP/Qwen35-diagnostic-${GITHUB_SHA}-unsigned.ipa" >> "$RUNNER_TEMP/qwen35-sizes.txt"
-          find CompaneraQwen35Probe.xcodeproj "$RUNNER_TEMP/Qwen35DerivedData" -name Package.resolved -print -exec cp {} "$RUNNER_TEMP/qwen35-Package.resolved" \; -quit
+          resolved="$GITHUB_WORKSPACE/CompaneraQwen35Probe.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
+          if [ -f "$resolved" ]; then
+            cp "$resolved" "$RUNNER_TEMP/qwen35-Package.resolved"
+          elif [ -f "$RUNNER_TEMP/Qwen35DerivedData/SourcePackages/workspace-state.json" ]; then
+            cp "$RUNNER_TEMP/Qwen35DerivedData/SourcePackages/workspace-state.json" "$RUNNER_TEMP/qwen35-workspace-state.json"
+          else
+            echo 'No package resolution manifest was found' >&2
+            exit 1
+          fi
           cat "$RUNNER_TEMP/qwen35-sizes.txt"
       - name: Upload diagnostic evidence
         if: always()
@@ -74,6 +83,7 @@ jobs:
             ${{ runner.temp }}/qwen35-report.json
             ${{ runner.temp }}/qwen35-sizes.txt
             ${{ runner.temp }}/qwen35-Package.resolved
+            ${{ runner.temp }}/qwen35-workspace-state.json
       - name: Upload diagnostic IPA
         if: success()
         uses: actions/upload-artifact@v4

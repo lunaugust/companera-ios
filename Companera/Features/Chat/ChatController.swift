@@ -61,6 +61,7 @@ final class ChatController {
 
     private func describe(_ error: Error) -> String {
         if let modelError = error as? LocalModelError { return modelError.description(for: language) }
+        if let memoryError = error as? MemoryStoreError { return memoryError.description(for: language) }
         if let speechError = error as? SpeechServiceError { return speechError.description(for: language.speechLanguage) }
         return error.localizedDescription
     }

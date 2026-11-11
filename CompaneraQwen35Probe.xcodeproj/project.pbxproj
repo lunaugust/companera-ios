@@ -6,6 +6,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		A10000000000000000000013 /* Qwen35ContextBudget.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000013 /* Qwen35ContextBudget.swift */; };
 		A10000000000000000000001 /* Qwen35ProbeApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* Qwen35ProbeApp.swift */; };
 		A10000000000000000000002 /* ChatView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* ChatView.swift */; };
 		A10000000000000000000003 /* MemoryStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000004 /* MemoryStore.swift */; };
@@ -21,6 +22,7 @@
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
+		B10000000000000000000013 /* Qwen35ContextBudget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Qwen35ContextBudget.swift; sourceTree = "<group>"; };
 		B10000000000000000000001 /* Qwen35ProbeApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Qwen35ProbeApp.swift; sourceTree = "<group>"; };
 		B10000000000000000000002 /* ChatView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatView.swift; sourceTree = "<group>"; };
 		B10000000000000000000004 /* MemoryStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryStore.swift; sourceTree = "<group>"; };
@@ -69,6 +71,7 @@
 			isa = PBXGroup;
 			children = (
 				B10000000000000000000002 /* ChatView.swift */,
+				B10000000000000000000013 /* Qwen35ContextBudget.swift */,
 			);
 			path = Chat;
 			sourceTree = "<group>";
@@ -160,6 +163,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000001 /* Qwen35ProbeApp.swift in Sources */,
+				A10000000000000000000013 /* Qwen35ContextBudget.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

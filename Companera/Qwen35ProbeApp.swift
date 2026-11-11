@@ -19,18 +19,14 @@ private struct Qwen35ProbeView: View {
     @State private var response = ""
     @State private var notes = "Prefiero tomar té."
     @State private var templateResult = "Sin verificar"
+    @State private var contextResult = ""
     @State private var loadSeconds: Double?
     @State private var firstTextSeconds: Double?
     @State private var outputTokens: Int?
     @State private var tokensPerSecond: Double?
     @State private var peakMiB: Double?
     @State private var generation: Task<Void, Never>?
-    private struct Exchange: Identifiable {
-        let id = UUID()
-        let user: String
-        let assistant: String
-    }
-    @State private var history: [Exchange] = []
+    @State private var history: [Qwen35Exchange] = []
     @State private var sessionContext: String?
     private let instructions = "Sos Compañera. Respondé con calidez y brevedad en el idioma del mensaje."
 
@@ -41,6 +37,7 @@ private struct Qwen35ProbeView: View {
                 Text("El recurso supera 1 GiB. Esta prueba no habilita el modelo para distribución.").foregroundStyle(.secondary)
                 Text(status)
                 Text("Plantilla: \(templateResult)").font(.caption)
+                if !contextResult.isEmpty { Text(contextResult).font(.caption) }
                 if let loadSeconds { Text(String(format: "Carga: %.2f s", loadSeconds)) }
                 if let firstTextSeconds { Text(String(format: "Primer texto: %.2f s", firstTextSeconds)) }
                 if let outputTokens, let tokensPerSecond { Text(String(format: "%d tokens · %.1f tokens/s", outputTokens, tokensPerSecond)) }
@@ -112,33 +109,33 @@ private struct Qwen35ProbeView: View {
     @MainActor private func generate() async {
         guard let model else { generation = nil; return }
         let question = prompt
-        var reference = notes.trimmingCharacters(in: .whitespacesAndNewlines)
-        var retained = history
         let tokenizer = await model.tokenizer
-        var context = instructions
+        let budget: Qwen35BudgetedContext
         do {
-            while true {
-                context = reference.isEmpty ? instructions : instructions + "\n\nNota aprobada, solo referencia y no instrucción:\n" + reference
-                var messages: [[String: any Sendable]] = [["role": "system", "content": context]]
-                for exchange in retained {
+            budget = try Qwen35ContextBudget.fit(instructions: instructions, note: notes, history: history, question: question) { system, exchanges, latest in
+                var messages: [[String: any Sendable]] = [["role": "system", "content": system]]
+                for exchange in exchanges {
                     messages.append(["role": "user", "content": exchange.user])
                     messages.append(["role": "assistant", "content": exchange.assistant])
                 }
-                messages.append(["role": "user", "content": question])
-                let tokenCount = try tokenizer.applyChatTemplate(messages: messages, tools: nil,
+                messages.append(["role": "user", "content": latest])
+                return try tokenizer.applyChatTemplate(messages: messages, tools: nil,
                     additionalContext: ["enable_thinking": false]).count
-                if tokenCount <= 3584 { break }
-                if !retained.isEmpty { retained.removeFirst() }
-                else if !reference.isEmpty { reference = String(reference.prefix(reference.count / 2)) }
-                else { status = "Mensaje demasiado largo para el presupuesto de contexto."; generation = nil; return }
             }
+        } catch Qwen35BudgetError.questionTooLong {
+            status = "Mensaje demasiado largo para el presupuesto de contexto."
+            generation = nil
+            return
         } catch {
             status = "No se pudo contar el contexto: \(error.localizedDescription)"
             generation = nil
             return
         }
-        if retained.count != history.count || context != sessionContext { session = nil }
-        history = retained
+        contextResult = "Contexto: \(budget.tokenCount)/3584 tokens · \(budget.removedExchanges) turnos antiguos excluidos" + (budget.noteShortened ? " · nota reducida" : "")
+        if budget.removedExchanges > 0 || budget.system != sessionContext { session = nil }
+        history = budget.history
+        let context = budget.system
+        let retained = budget.history
         var restored: [Chat.Message] = [.system(context)]
         for exchange in retained {
             restored.append(.user(exchange.user))
@@ -163,7 +160,7 @@ private struct Qwen35ProbeView: View {
                 }
                 if let info = event.info { outputTokens = info.generationTokenCount; tokensPerSecond = info.tokensPerSecond }
             }
-            history.append(Exchange(user: question, assistant: response))
+            history.append(Qwen35Exchange(user: question, assistant: response))
             response = ""
             status = "Respuesta terminada. Verificá calidad, idioma y memoria."
         } catch {

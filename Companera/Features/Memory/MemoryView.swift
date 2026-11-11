@@ -13,6 +13,11 @@ struct MemoryView: View {
     private func tr(_ spanish: String, _ english: String) -> String {
         chat.language == .spanish ? spanish : english
     }
+    private func describe(_ error: Error) -> String {
+        if let error = error as? MarkdownNotesError { return error.description(for: chat.language) }
+        if let error = error as? MemoryStoreError { return error.description(for: chat.language) }
+        return error.localizedDescription
+    }
 
     var body: some View {
         NavigationStack {
@@ -53,7 +58,7 @@ struct MemoryView: View {
                                 try await notes.commitImport(importPreview, into: store)
                                 try await chat.refreshMemory()
                                 self.importPreview = nil
-                            } catch { chat.errorMessage = error.localizedDescription }
+                            } catch { chat.errorMessage = describe(error) }
                         }
                     }
                 }
@@ -62,7 +67,7 @@ struct MemoryView: View {
                         do {
                             try notes.commitExport(exportPreview)
                             self.exportPreview = nil
-                        } catch { chat.errorMessage = error.localizedDescription }
+                        } catch { chat.errorMessage = describe(error) }
                     }
                 }
             }
@@ -70,11 +75,11 @@ struct MemoryView: View {
             .toolbar { Button(tr("Cerrar", "Close")) { dismiss() } }
             .fileImporter(isPresented: $importing, allowedContentTypes: [.plainText], allowsMultipleSelection: true) { result in
                 do { importPreview = try notes.previewImport(from: result.get(), replacing: chat.memory) }
-                catch { chat.errorMessage = error.localizedDescription }
+                catch { chat.errorMessage = describe(error) }
             }
             .fileImporter(isPresented: $exporting, allowedContentTypes: [.folder]) { result in
                 do { exportPreview = try notes.previewExport(chat.memory, to: result.get()) }
-                catch { chat.errorMessage = error.localizedDescription }
+                catch { chat.errorMessage = describe(error) }
             }
             .alert(tr("Memoria", "Memory"), isPresented: Binding(
                 get: { chat.errorMessage != nil },

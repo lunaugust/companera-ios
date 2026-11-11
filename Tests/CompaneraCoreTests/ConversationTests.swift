@@ -609,3 +609,32 @@ private struct SystemTapInvocation: @unchecked Sendable {
     #expect(model.requests.last?.history == [CompletedExchange(user: "spoken question", assistant: "Respuesta")])
     #expect(model.requests.last?.latestMessage == "typed follow-up")
 }
+
+@Test func qwen35BudgetRemovesWholeTurnsBeforeNotesAndKeepsLatestQuestion() throws {
+    let old = Qwen35Exchange(user: String(repeating: "a", count: 2200), assistant: String(repeating: "b", count: 2200))
+    let recent = Qwen35Exchange(user: "recent", assistant: "reply")
+    var receivedQuestion = ""
+    let result = try Qwen35ContextBudget.fit(instructions: "system", note: "approved note", history: [old, recent], question: "latest") { system, history, latest in
+        receivedQuestion = latest
+        return system.utf8.count + history.reduce(0) { $0 + $1.user.utf8.count + $1.assistant.utf8.count } + latest.utf8.count + 100
+    }
+    #expect(receivedQuestion == "latest")
+    #expect(result.history == [recent])
+    #expect(result.removedExchanges == 1)
+    #expect(!result.noteShortened)
+    #expect(result.tokenCount <= Qwen35ContextBudget.inputLimit)
+}
+
+@Test func qwen35BudgetReducesNotesOnlyAfterHistoryAndRejectsOversizedQuestion() throws {
+    let old = Qwen35Exchange(user: "old", assistant: "reply")
+    let count: (String, [Qwen35Exchange], String) -> Int = { system, history, question in
+        system.utf8.count + history.reduce(0) { $0 + $1.user.utf8.count + $1.assistant.utf8.count } + question.utf8.count + 100
+    }
+    let result = try Qwen35ContextBudget.fit(instructions: "system", note: String(repeating: "ñ", count: 4000), history: [old], question: "latest", count: count)
+    #expect(result.history.isEmpty)
+    #expect(result.noteShortened)
+    #expect(result.tokenCount <= Qwen35ContextBudget.inputLimit)
+    #expect(throws: Qwen35BudgetError.self) {
+        try Qwen35ContextBudget.fit(instructions: "system", note: "", history: [], question: String(repeating: "😀", count: 1000), count: count)
+    }
+}

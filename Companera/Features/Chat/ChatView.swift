@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import AVFAudio
 
 private enum ChatAppearance: String, CaseIterable, Identifiable {
     case system, light, dark
@@ -78,6 +79,16 @@ struct ChatView: View {
                 voice?.interruptSession()
                 Task { await chat.cancelRecording() }
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { notification in
+            guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
+                  raw == AVAudioSession.InterruptionType.began.rawValue else { return }
+            voice?.interruptSession()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { notification in
+            guard let raw = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+                  raw == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
+            voice?.interruptSession()
         }
         .sheet(isPresented: $showingMemory) { MemoryView(chat: chat) }
         .fullScreenCover(isPresented: $showingVoice, onDismiss: { voice?.end(); voice = nil }) {

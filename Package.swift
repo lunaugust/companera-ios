@@ -11,7 +11,7 @@ let package = Package(
         .target(name: "CompaneraCore", path: "Companera/Features", exclude: [
             "Voice/SpeechRecognitionService.swift", "Voice/SpeechSynthesisService.swift", "Chat/ChatView.swift", "Chat/ModelProbeView.swift", "Memory/MemoryView.swift",
             "Memory/MarkdownNotesService.swift"
-        ], sources: ["Chat/ChatController.swift", "Chat/OnDeviceModelAdapter.swift", "Memory/MemoryStore.swift", "Voice/SpeechContracts.swift"]),
+        ], sources: ["Chat/ChatController.swift", "Chat/OnDeviceModelAdapter.swift", "Chat/Qwen35ContextBudget.swift", "Memory/MemoryStore.swift", "Voice/SpeechContracts.swift"]),
         .testTarget(name: "CompaneraCoreTests", dependencies: ["CompaneraCore"])
     ]
 )

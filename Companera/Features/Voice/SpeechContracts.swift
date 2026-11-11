@@ -318,6 +318,7 @@ final class VoiceConversationCoordinator {
     func start(installMissingAssets: Bool = false) {
         installAssets = installMissingAssets
         errorMessage = nil
+        assetProgress = nil
         let effects = machine.begin()
         guard output.isAvailable(languageCode: language.rawValue) else {
             if let id = machine.operationID {

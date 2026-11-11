@@ -1,4 +1,5 @@
 import CoreAILanguageModels
+import Darwin
 import FoundationModels
 import SwiftUI
 
@@ -12,6 +13,7 @@ struct ModelProbeView: View {
     @State private var firstTokenSeconds: TimeInterval?
     @State private var generatedTokens: Int?
     @State private var tokensPerSecond: Double?
+    @State private var peakMemoryMiB: Double?
     @State private var busy = false
 
     var body: some View {
@@ -30,6 +32,9 @@ struct ModelProbeView: View {
                 }
                 if let generatedTokens, let tokensPerSecond {
                     Text(String(format: "%d tokens · %.1f tokens/s tras el primer texto", generatedTokens, tokensPerSecond))
+                }
+                if let peakMemoryMiB {
+                    Text(String(format: "Pico de memoria del proceso: %.0f MiB", peakMemoryMiB))
                 }
 
                 HStack {
@@ -77,8 +82,10 @@ struct ModelProbeView: View {
         do {
             model = try await CoreAILanguageModel(resourcesAt: url, mode: .eager)
             loadSeconds = Date().timeIntervalSince(started)
+            peakMemoryMiB = readPeakMemoryMiB()
             status = "Modelo listo. Probá con modo avión para comprobar el uso sin conexión."
         } catch {
+            peakMemoryMiB = readPeakMemoryMiB()
             status = "No se pudo cargar el modelo: \(error.localizedDescription)"
         }
     }
@@ -107,9 +114,26 @@ struct ModelProbeView: View {
             let tokens = session.usage.output.totalTokenCount
             generatedTokens = tokens
             tokensPerSecond = Double(tokens) / max(0.001, elapsed - (firstTokenSeconds ?? 0))
+            peakMemoryMiB = readPeakMemoryMiB()
             status = "Respuesta terminada."
         } catch {
+            peakMemoryMiB = readPeakMemoryMiB()
             status = "No se pudo generar: \(error.localizedDescription)"
         }
+    }
+
+    private func readPeakMemoryMiB() -> Double? {
+        var info = task_vm_info_data_t()
+        var count = mach_msg_type_number_t(
+            MemoryLayout<task_vm_info_data_t>.size / MemoryLayout<integer_t>.size
+        )
+        let result = withUnsafeMutablePointer(to: &info) { pointer in
+            pointer.withMemoryRebound(to: integer_t.self, capacity: Int(count)) { integers in
+                task_info(mach_task_self_, task_flavor_t(TASK_VM_INFO), integers, &count)
+            }
+        }
+        guard result == KERN_SUCCESS else { return nil }
+        let peakBytes = max(Double(info.phys_footprint), Double(info.ledger_phys_footprint_peak))
+        return peakBytes / 1_048_576
     }
 }

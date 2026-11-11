@@ -5,6 +5,7 @@ on:
   push:
     paths:
       - .github/workflows/ios-model-device.yml
+      - Companera/Features/Chat/ModelProbeView.swift
 
 permissions:
   contents: read

@@ -47,22 +47,38 @@ jobs:
       - name: Measure and package diagnostic IPA
         run: |
           app="$RUNNER_TEMP/Qwen35DerivedData/Build/Products/Debug-iphoneos/Companera.app"
+          mkdir -p "$app/ThirdPartyLicenses"
+          for checkout in "$RUNNER_TEMP/Qwen35DerivedData/SourcePackages/checkouts/"*; do
+            [ -d "$checkout" ] || continue
+            for license in "$checkout/LICENSE" "$checkout/LICENSE.txt" "$checkout/LICENSE.md" "$checkout/COPYING"; do
+              [ -f "$license" ] || continue
+              cp "$license" "$app/ThirdPartyLicenses/$(basename "$checkout")-$(basename "$license")"
+            done
+          done
           du -sk Companera/Qwen35Resources "$app" | tee "$RUNNER_TEMP/qwen35-sizes.txt"
           mkdir -p "$RUNNER_TEMP/qwen35-ipa/Payload"
           ditto "$app" "$RUNNER_TEMP/qwen35-ipa/Payload/Companera.app"
           cd "$RUNNER_TEMP/qwen35-ipa"
           zip -qry "$RUNNER_TEMP/Qwen35-diagnostic-${GITHUB_SHA}-unsigned.ipa" Payload
           du -sk "$RUNNER_TEMP/Qwen35-diagnostic-${GITHUB_SHA}-unsigned.ipa" >> "$RUNNER_TEMP/qwen35-sizes.txt"
-          find "$RUNNER_TEMP/Qwen35DerivedData" -name Package.resolved -print -exec cp {} "$RUNNER_TEMP/qwen35-Package.resolved" \; -quit
-      - name: Upload diagnostic evidence and IPA
+          find CompaneraQwen35Probe.xcodeproj "$RUNNER_TEMP/Qwen35DerivedData" -name Package.resolved -print -exec cp {} "$RUNNER_TEMP/qwen35-Package.resolved" \; -quit
+          cat "$RUNNER_TEMP/qwen35-sizes.txt"
+      - name: Upload diagnostic evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: Qwen35-diagnostic-${{ github.sha }}
+          name: Qwen35-evidence-${{ github.sha }}
           if-no-files-found: warn
           retention-days: 7
           path: |
-            ${{ runner.temp }}/Qwen35-diagnostic-${{ github.sha }}-unsigned.ipa
             ${{ runner.temp }}/qwen35-report.json
             ${{ runner.temp }}/qwen35-sizes.txt
             ${{ runner.temp }}/qwen35-Package.resolved
+      - name: Upload diagnostic IPA
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Qwen35-diagnostic-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          path: ${{ runner.temp }}/Qwen35-diagnostic-${{ github.sha }}-unsigned.ipa

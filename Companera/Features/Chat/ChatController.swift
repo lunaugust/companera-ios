@@ -207,8 +207,10 @@ final class ChatController {
         recordingID = id
         speech.stop()
         speechProgress = nil
+        let input = speechInput
+        let speechLanguage = language.speechLanguage
         let task = Task {
-            try await speechInput.start(language: language.speechLanguage, installMissingAssets: installMissingAssets) {
+            try await input.start(language: speechLanguage, installMissingAssets: installMissingAssets) {
                 [weak self] progress in
                 Task { @MainActor in
                     guard self?.recordingID == id else { return }

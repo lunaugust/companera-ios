@@ -172,11 +172,16 @@ struct ChatView: View {
         HStack(alignment: .top) {
             if message.role == .user { Spacer(minLength: 40) }
             VStack(alignment: .leading, spacing: 0) {
-                Text(LocalizedStringKey(message.text.isEmpty ? "…" : message.text))
-                    .font(.body).lineSpacing(5).textSelection(.enabled)
-                    .padding(message.role == .user ? 14 : 0)
-                    .background(message.role == .user ? surface : .clear, in: RoundedRectangle(cornerRadius: 18))
-                    .contextMenu { messageActions(message) }
+                Group {
+                    if message.role == .assistant {
+                        MarkdownProse(text: message.text.isEmpty ? "…" : message.text)
+                    } else {
+                        Text(LocalizedStringKey(message.text)).font(.body).lineSpacing(5)
+                            .padding(14).background(surface, in: RoundedRectangle(cornerRadius: 18))
+                    }
+                }
+                .textSelection(.enabled)
+                .contextMenu { messageActions(message) }
                 if message.role == .assistant && message.isComplete {
                     Menu { messageActions(message) } label: {
                         Image(systemName: "ellipsis").frame(width: 44, height: 44).foregroundStyle(.secondary)
@@ -231,6 +236,56 @@ struct ChatView: View {
         }
         .padding(6).background(surface, in: RoundedRectangle(cornerRadius: 24))
         .frame(maxWidth: 660).padding(.horizontal, 18).padding(.bottom, 8).frame(maxWidth: .infinity)
+    }
+}
+
+/// Preserve paragraph, list, and fenced-code boundaries while the response streams.
+private struct MarkdownProse: View {
+    let text: String
+    private struct Block: Identifiable {
+        let id: Int
+        let text: String
+        let isCode: Bool
+    }
+
+    private var blocks: [Block] {
+        var result: [Block] = []
+        var lines: [String] = []
+        var inCode = false
+        func flush() {
+            guard !lines.isEmpty else { return }
+            result.append(Block(id: result.count, text: lines.joined(separator: "\n"), isCode: inCode))
+            lines.removeAll()
+        }
+        for line in text.components(separatedBy: "\n") {
+            if line.trimmingCharacters(in: .whitespaces).hasPrefix("```") {
+                flush()
+                inCode.toggle()
+            } else if !inCode && line.trimmingCharacters(in: .whitespaces).isEmpty {
+                flush()
+            } else {
+                lines.append(line)
+            }
+        }
+        flush()
+        return result
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            ForEach(blocks) { block in
+                if block.isCode {
+                    ScrollView(.horizontal) {
+                        Text(verbatim: block.text).font(.system(.body, design: .monospaced))
+                            .padding(12).frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+                } else {
+                    Text(LocalizedStringKey(block.text)).font(.body).lineSpacing(5)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+        }.frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

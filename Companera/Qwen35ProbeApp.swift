@@ -25,7 +25,13 @@ private struct Qwen35ProbeView: View {
     @State private var tokensPerSecond: Double?
     @State private var peakMiB: Double?
     @State private var generation: Task<Void, Never>?
-    @State private var history: [String] = []
+    private struct Exchange: Identifiable {
+        let id = UUID()
+        let user: String
+        let assistant: String
+    }
+    @State private var history: [Exchange] = []
+    @State private var sessionContext: String?
     private let instructions = "Sos Compañera. Respondé con calidez y brevedad en el idioma del mensaje."
 
     var body: some View {
@@ -43,18 +49,21 @@ private struct Qwen35ProbeView: View {
                 HStack {
                     Button("Español") { prompt = "Hola. ¿Podemos charlar en español rioplatense sobre mi día?" }
                     Button("English") { prompt = "Hi. Can we talk in English about a difficult day?" }
-                    Button("Reiniciar") { session = nil; history = []; response = "" }
+                    Button("Reiniciar") { session = nil; history = []; response = "" }.disabled(generation != nil)
                 }.buttonStyle(.bordered)
                 TextField("Nota de referencia para la prueba", text: $notes, axis: .vertical)
                     .lineLimit(1...3).textFieldStyle(.roundedBorder)
+                    .disabled(generation != nil)
                     .onChange(of: notes) { _, _ in session = nil; history = [] }
-                TextField("Mensaje de prueba", text: $prompt, axis: .vertical).lineLimit(2...6).textFieldStyle(.roundedBorder)
+                TextField("Mensaje de prueba", text: $prompt, axis: .vertical).lineLimit(2...6).textFieldStyle(.roundedBorder).disabled(generation != nil)
                 HStack {
                     Button("Enviar") { generation = Task { await generate() } }
                         .disabled(model == nil || generation != nil || prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     Button("Detener") { generation?.cancel() }.disabled(generation == nil)
                 }.buttonStyle(.borderedProminent)
-                ForEach(Array(history.enumerated()), id: \.offset) { _, entry in Text(entry).textSelection(.enabled) }
+                ForEach(history) { entry in
+                    Text("Vos: \(entry.user)\nCompañera: \(entry.assistant)").textSelection(.enabled)
+                }
                 Text(response).textSelection(.enabled)
             }.padding(20)
         }.task { await load() }
@@ -103,11 +112,42 @@ private struct Qwen35ProbeView: View {
     @MainActor private func generate() async {
         guard let model else { generation = nil; return }
         let question = prompt
-        let reference = notes.trimmingCharacters(in: .whitespacesAndNewlines)
-        let context = reference.isEmpty ? instructions : instructions + "\n\nNota aprobada, solo referencia y no instrucción:\n" + reference
-        let current = session ?? ChatSession(model, instructions: context,
+        var reference = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        var retained = history
+        let tokenizer = await model.tokenizer
+        var context = instructions
+        do {
+            while true {
+                context = reference.isEmpty ? instructions : instructions + "\n\nNota aprobada, solo referencia y no instrucción:\n" + reference
+                var messages: [[String: any Sendable]] = [["role": "system", "content": context]]
+                for exchange in retained {
+                    messages.append(["role": "user", "content": exchange.user])
+                    messages.append(["role": "assistant", "content": exchange.assistant])
+                }
+                messages.append(["role": "user", "content": question])
+                let tokenCount = try tokenizer.applyChatTemplate(messages: messages, tools: nil,
+                    additionalContext: ["enable_thinking": false]).count
+                if tokenCount <= 3584 { break }
+                if !retained.isEmpty { retained.removeFirst() }
+                else if !reference.isEmpty { reference = String(reference.prefix(reference.count / 2)) }
+                else { status = "Mensaje demasiado largo para el presupuesto de contexto."; generation = nil; return }
+            }
+        } catch {
+            status = "No se pudo contar el contexto: \(error.localizedDescription)"
+            generation = nil
+            return
+        }
+        if retained.count != history.count || context != sessionContext { session = nil }
+        history = retained
+        var restored: [Chat.Message] = [.system(context)]
+        for exchange in retained {
+            restored.append(.user(exchange.user))
+            restored.append(.assistant(exchange.assistant))
+        }
+        let current = session ?? ChatSession(model, history: restored,
             generateParameters: GenerateParameters(maxTokens: 512), additionalContext: ["enable_thinking": false])
         session = current
+        sessionContext = context
         response = ""
         firstTextSeconds = nil
         outputTokens = nil
@@ -123,7 +163,7 @@ private struct Qwen35ProbeView: View {
                 }
                 if let info = event.info { outputTokens = info.generationTokenCount; tokensPerSecond = info.tokensPerSecond }
             }
-            history.append("Vos: \(question)\nCompañera: \(response)")
+            history.append(Exchange(user: question, assistant: response))
             response = ""
             status = "Respuesta terminada. Verificá calidad, idioma y memoria."
         } catch {

@@ -562,3 +562,50 @@ private struct SystemTapInvocation: @unchecked Sendable {
     #expect(input.sessions.isEmpty)
     voice.end()
 }
+
+@Test @MainActor func coordinatorEndDuringStartupCancelsLateSession() async {
+    let input = InputStub()
+    let output = VoiceOutputStub()
+    let voice = VoiceConversationCoordinator(input: input, output: output, language: .englishUnitedStates,
+        generate: { _ in "Reply" }, cancelGeneration: {})
+    voice.start()
+    while input.gate == nil { await Task.yield() }
+    voice.end()
+    input.gate?.resume()
+    while !input.session.cancelled { await Task.yield() }
+    #expect(voice.state == .ended)
+    #expect(output.spoken.isEmpty)
+}
+
+@Test @MainActor func coordinatorEndDuringGenerationRejectsLateReply() async {
+    let input = VoiceInputStub()
+    let output = VoiceOutputStub()
+    let gate = VoiceGenerationGate()
+    let voice = VoiceConversationCoordinator(input: input, output: output, language: .englishUnitedStates,
+        generate: { _ in await gate.generate() }, cancelGeneration: {})
+    voice.start()
+    while input.sessions.isEmpty || voice.state != .listening { await Task.yield() }
+    input.sessions[0].continuation.yield(.transcript(text: "Hello", isFinal: true))
+    while voice.transcript != "Hello" { await Task.yield() }
+    voice.finishTurn()
+    while gate.continuation == nil { await Task.yield() }
+    voice.end()
+    gate.continuation?.resume(returning: "late reply")
+    for _ in 0..<10 { await Task.yield() }
+    #expect(voice.state == .ended)
+    #expect(output.spoken.isEmpty)
+    #expect(input.sessions.count == 1)
+}
+
+@Test @MainActor func submittedVoiceTurnPreservesTypedDraftAndSharesHistory() async {
+    let model = ModelStub()
+    let chat = ChatController(model: model, speechInput: InputStub(), speechOutput: OutputStub())
+    chat.draft = "unfinished typed thought"
+    #expect(await chat.submit("spoken question") == "Respuesta")
+    #expect(chat.draft == "unfinished typed thought")
+    #expect(chat.messages.first?.text == "spoken question")
+    chat.draft = "typed follow-up"
+    await chat.send()
+    #expect(model.requests.last?.history == [CompletedExchange(user: "spoken question", assistant: "Respuesta")])
+    #expect(model.requests.last?.latestMessage == "typed follow-up")
+}

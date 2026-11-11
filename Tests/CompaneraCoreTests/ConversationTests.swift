@@ -48,10 +48,14 @@ private final class ModelStub: ChatModel {
     var requests: [ChatRequest] = []
     var failure = false
     var answer = "Respuesta"
+    var pauseGeneration = false
+    var generationGate: CheckedContinuation<Void, Never>?
     func load() async throws {}
     func generate(_ request: ChatRequest, onPartial: @MainActor (String) -> Void) async throws -> String {
         requests.append(request)
         onPartial("Partial")
+        if pauseGeneration { await withCheckedContinuation { generationGate = $0 } }
+        onPartial("Updated partial")
         if failure { throw LocalModelError.unavailable }
         return answer
     }
@@ -69,12 +73,18 @@ private final class SessionStub: SpeechSession {
     let continuation: AsyncThrowingStream<SpeechRecognitionUpdate, Error>.Continuation
     var cancelled = false
     var finishes = 0
+    var pauseFinish = false
+    var finishGate: CheckedContinuation<Void, Never>?
     init() {
         let pair = AsyncThrowingStream<SpeechRecognitionUpdate, Error>.makeStream()
         updates = pair.stream
         continuation = pair.continuation
     }
-    func finish() async { finishes += 1; continuation.finish() }
+    func finish() async {
+        finishes += 1
+        if pauseFinish { await withCheckedContinuation { finishGate = $0 } }
+        continuation.finish()
+    }
     func cancel() async { cancelled = true; continuation.finish() }
 }
 
@@ -83,12 +93,14 @@ private final class InputStub: SpeechInput {
     var starts = 0
     var gate: CheckedContinuation<Void, Never>?
     var failure = false
+    var startupError: SpeechServiceError?
     let session = SessionStub()
     func start(language: SpeechInputLanguage, installMissingAssets: Bool,
                onAssetProgress: (@Sendable (Double) -> Void)?) async throws -> any SpeechSession {
         starts += 1
         await withCheckedContinuation { gate = $0 }
         if failure { throw SpeechServiceError.audioInputUnavailable }
+        if let startupError { throw startupError }
         return session
     }
 }
@@ -207,3 +219,61 @@ private struct SystemTapInvocation: @unchecked Sendable {
     #expect(!ranOnMain)
 }
 #endif
+
+@Test @MainActor func streamingUpdatesFollowMessageIDAndDuplicateSendIsIgnored() async {
+    let model = ModelStub()
+    model.pauseGeneration = true
+    let chat = ChatController(model: model, speechInput: InputStub(), speechOutput: OutputStub())
+    chat.draft = "question"
+    let send = Task { await chat.send() }
+    while model.generationGate == nil { await Task.yield() }
+    let replyID = chat.messages.last!.id
+    chat.messages.reverse()
+    chat.draft = "next question"
+    await chat.send()
+    #expect(model.requests.count == 1)
+    model.generationGate?.resume()
+    await send.value
+    #expect(chat.messages.first(where: { $0.id == replyID })?.text == "Respuesta")
+    #expect(chat.messages.first(where: { $0.role == .user })?.text == "question")
+    #expect(chat.draft == "next question")
+}
+
+@Test @MainActor func duplicateTapsAndSendAreIgnoredWhileStopping() async {
+    let input = InputStub()
+    input.session.pauseFinish = true
+    let chat = ChatController(model: ModelStub(), speechInput: input, speechOutput: OutputStub())
+    let start = Task { await chat.toggleRecording() }
+    while input.gate == nil { await Task.yield() }
+    input.gate?.resume()
+    await start.value
+    let stop = Task { await chat.toggleRecording() }
+    while input.session.finishGate == nil { await Task.yield() }
+    await chat.toggleRecording()
+    chat.draft = "still editable"
+    await chat.send()
+    #expect(input.starts == 1)
+    #expect(input.session.finishes == 1)
+    #expect(chat.messages.isEmpty)
+    input.session.finishGate?.resume()
+    await stop.value
+    #expect(chat.recordingState == .idle)
+    #expect(chat.draft == "still editable")
+}
+
+@Test @MainActor func permissionDenialAndMissingAssetsKeepTypedFallback() async {
+    for error in [SpeechServiceError.microphonePermissionDenied, .speechAssetsNotInstalled("es-AR")] {
+        let input = InputStub()
+        input.startupError = error
+        let chat = ChatController(model: ModelStub(), speechInput: input, speechOutput: OutputStub())
+        let start = Task { await chat.toggleRecording() }
+        while input.gate == nil { await Task.yield() }
+        input.gate?.resume()
+        await start.value
+        #expect(chat.recordingState == .idle)
+        #expect(chat.errorMessage != nil || chat.needsSpeechAssets)
+        chat.draft = "typed fallback"
+        await chat.send()
+        #expect(chat.messages.last?.isComplete == true)
+    }
+}

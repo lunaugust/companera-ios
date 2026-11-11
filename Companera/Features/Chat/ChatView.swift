@@ -129,8 +129,14 @@ struct ChatView: View {
                 .background(Color.black.opacity(0.04), in: RoundedRectangle(cornerRadius: 18))
                 .accessibilityLabel("Mensaje")
             Button { Task { await chat.toggleRecording() } } label: {
-                Image(systemName: chat.isRecording ? "stop.fill" : "mic")
-                    .frame(width: 44, height: 44)
+                Group {
+                    if chat.recordingState == .preparing || chat.recordingState == .stopping {
+                        ProgressView()
+                    } else {
+                        Image(systemName: chat.isRecording ? "stop.fill" : "mic")
+                    }
+                }
+                .frame(width: 44, height: 44)
             }
             .disabled(!chat.canToggleRecording)
             .accessibilityLabel(chat.isRecording ? "Detener grabación" : "Dictar mensaje")

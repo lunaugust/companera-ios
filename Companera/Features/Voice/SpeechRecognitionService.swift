@@ -85,6 +85,7 @@ public final class SpeechRecognitionSession: SpeechSession {
     private var analyzer: SpeechAnalyzer?
     private var inputBridge: SpeechAudioInputBridge?
     private var resultTask: Task<Void, Never>?
+    private var recognitionFailure: Error?
     private var isFinished = false
     private var cleanupTask: Task<Void, Never>?
 
@@ -134,9 +135,14 @@ public final class SpeechRecognitionSession: SpeechSession {
                             .transcript(text: String(result.text.characters), isFinal: result.isFinal)
                         )
                     }
-                    if self?.isFinished == false { self?.updateContinuation.finish() }
+                    if self?.isFinished == false {
+                        Task { @MainActor [weak self] in await self?.close(finalize: false) }
+                    }
                 } catch {
-                    self?.updateContinuation.finish(throwing: error)
+                    if !(error is CancellationError) { self?.recognitionFailure = error }
+                    if self?.isFinished == false {
+                        Task { @MainActor [weak self] in await self?.close(finalize: false, error: error) }
+                    }
                 }
             }
             try await analyzer.start(inputSequence: inputSequence)
@@ -221,6 +227,7 @@ public final class SpeechRecognitionSession: SpeechSession {
             await analyzer?.cancelAndFinishNow()
         }
         resultTask?.cancel()
+        failure = failure ?? recognitionFailure
         if let failure { updateContinuation.finish(throwing: failure) }
         else { updateContinuation.finish() }
         if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) }

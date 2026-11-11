@@ -4,7 +4,7 @@ Native SwiftUI rebuild of the Compañera personal companion app.
 
 ## Current state
 
-The model feasibility gate passed on an iPhone 15 Pro. The native chat now streams local model replies and connects voice and the three allowlisted memory notes. The integrated app still needs a cloud build and on-device acceptance before it is ready for personal use.
+The model feasibility gate passed on an iPhone 15 Pro. The native chat now streams local model replies and connects voice and the three allowlisted memory notes. Xcode 27 simulator and iPhone builds pass. On-device acceptance of the integrated app remains.
 
 The intended v1 is a personal app for iOS 27 or later, initially targeting iPhone 15 Pro or newer. Chat will run locally with a model bundled in the app. Voice will use iOS speech services, and memory will be kept on-device with explicit Markdown import/export.
 
@@ -22,6 +22,8 @@ The intended v1 is a personal app for iOS 27 or later, initially targeting iPhon
 This checks compilation only. Testing model size, Core AI performance, and speech behavior still requires a supported physical iPhone.
 
 The iPhone workflow downloads the validated model export and packages an unsigned IPA. It has no network inference backend. Its model artifact is retained for seven days and must be re-exported after it expires.
+
+The [integrated app IPA](https://github.com/lunaugust/companera-ios/actions/runs/43060688274/artifacts/13874111392) is the T7 installation candidate. It expires on November 18, 2026. The first launch may take around 20 minutes while Core AI prepares the model; subsequent measured loads were about 5.3–5.6 seconds.
 
 ## Structure
 

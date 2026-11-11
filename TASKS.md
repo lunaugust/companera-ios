@@ -9,7 +9,7 @@ Workstreams for the native iOS rebuild. Tasks marked **blocked** depend on a Mac
   - Measure exported resources and the built app; keep model resources at or under about 1 GB.
   - On an iPhone 15 Pro or newer, record cold-load time, first-token latency, peak memory, generation speed, and Spanish Rioplatense/English conversation quality.
   - Confirm text chat works in airplane mode. If the size or quality target fails, stop and ask the product owner before changing model or size constraints.
-  - Status: the scaffold launches on the owner's iPhone 15 Pro. Apple's iOS group-8 4-bit export succeeded at **916,580,279 bytes (0.854 GiB)**, within the 1 GiB gate. A model probe build is prepared for built-app size and device measurements; cold load, first token, peak memory, generation speed, quality, and airplane-mode chat still need validation on the phone.
+  - Status: the scaffold launches on the owner's iPhone 15 Pro. Apple's iOS group-8 4-bit export succeeded at **916,580,279 bytes (0.854 GiB)**, within the 1 GiB gate. The model probe compiled for iPhone; its built `.app` is about **904 MiB** and unsigned IPA about **753 MiB**. Cold load, first token, peak memory, generation speed, quality, and airplane-mode chat still need validation on the phone.
 
 ## Phase 1 — Independent services (parallel)
 
@@ -35,7 +35,7 @@ Workstreams for the native iOS rebuild. Tasks marked **blocked** depend on a Mac
 - [ ] **T5 — Add the Core AI model adapter** (blocked by T0)
   - Bundle the validated model resources and required attribution/license notices.
   - Expose streaming response generation through an app-owned model interface; keep model loading and errors out of SwiftUI.
-  - A temporary model probe view uses Apple's runtime only for T0 measurements; it is not the final app-owned adapter.
+  - A temporary model probe view in a separate Xcode project uses Apple's runtime only for T0 measurements; it is not the final app-owned adapter.
 - [ ] **T6 — Connect the native chat experience** (depends on T3, T4, T5)
   - Replace the placeholder screen with a fresh native design for streaming bilingual chat, voice controls, model status, and editable memory approval cards.
   - Keep chat session state in memory only; include approved local notes as model context.

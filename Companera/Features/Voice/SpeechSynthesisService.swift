@@ -59,6 +59,15 @@ public final class NativeSpeechSynthesisService: NSObject, AVSpeechSynthesizerDe
         } ?? AVSpeechSynthesisVoice(language: languageCode)
 
         guard let selectedVoice else { return false }
+        // Capture uses the record category. Switch explicitly after capture
+        // cleanup so the synthesizer can play through the current output route.
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .spokenAudio, options: [])
+            try session.setActive(true)
+        } catch {
+            return false
+        }
 
         let utterance = AVSpeechUtterance(string: cleanedText)
         utterance.voice = selectedVoice
@@ -101,6 +110,7 @@ public final class NativeSpeechSynthesisService: NSObject, AVSpeechSynthesizerDe
     private func complete(_ id: ObjectIdentifier, result: SpeechPlaybackResult) {
         guard activeUtterance == id else { return }
         activeUtterance = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         let completion = playbackCompletion
         playbackCompletion = nil
         completion?(result)

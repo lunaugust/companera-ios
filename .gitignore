@@ -10,6 +10,7 @@ xcuserdata/
 .build/
 .swiftpm/
 Package.resolved
+!CompaneraQwen35Probe.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 
 # macOS
 .DS_Store

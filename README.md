@@ -23,7 +23,7 @@ Both chat build workflows run the focused Swift package tests before compilation
 
 The iPhone workflow downloads the validated model export and packages an unsigned IPA. It has no network inference backend. Its model artifact is retained for seven days and must be re-exported after it expires.
 
-The [earlier integrated app IPA](https://github.com/lunaugust/companera-ios/actions/runs/43060688274/artifacts/13874111392) is the original T7 installation candidate. The [refreshed Qwen2.5 candidate](https://github.com/lunaugust/companera-ios/actions/runs/43104025934/artifacts/13893087967) and [Qwen3.5 diagnostic](https://github.com/lunaugust/companera-ios/actions/runs/43103890714/artifacts/13893416399) are preliminary, unaccepted builds installed by the owner with iLoader. The Qwen3.5 diagnostic is oversized and separate from the app. It expires on November 18, 2026. The first launch may take around 20 minutes while Core AI prepares the model; subsequent measured loads were about 5.3–5.6 seconds.
+The [earlier integrated app IPA](https://github.com/lunaugust/companera-ios/actions/runs/43060688274/artifacts/13874111392) is the original T7 installation candidate. The [refreshed Qwen2.5 candidate](https://github.com/lunaugust/companera-ios/actions/runs/43106055991/artifacts/13893414366) and [Qwen3.5 diagnostic](https://github.com/lunaugust/companera-ios/actions/runs/43106056054/artifacts/13893752878) are preliminary, unaccepted builds installed by the owner with iLoader. The Qwen3.5 diagnostic is oversized and separate from the app. It expires on November 18, 2026. The first launch may take around 20 minutes while Core AI prepares the model; subsequent measured loads were about 5.3–5.6 seconds.
 
 ## Structure
 

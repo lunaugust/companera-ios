@@ -7,6 +7,10 @@ on:
         description: Download and checksum the pinned candidate (about 1.1 GB)
         type: boolean
         default: false
+      compare_source:
+        description: Compare three embedding groups with the official checkpoint using byte ranges
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -31,12 +35,17 @@ jobs:
           status=$?
           cat "$RUNNER_TEMP/qwen35-report.json"
           echo "gate_status=$status" >> "$GITHUB_OUTPUT"
+      - name: Compare sampled weights with official checkpoint
+        if: inputs.compare_source
+        run: python3 scripts/compare_qwen35_sample.py > "$RUNNER_TEMP/qwen35-sample-comparison.json"
       - name: Upload candidate report
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: qwen35-candidate-report-${{ github.sha }}
-          path: ${{ runner.temp }}/qwen35-report.json
+          path: |
+            ${{ runner.temp }}/qwen35-report.json
+            ${{ runner.temp }}/qwen35-sample-comparison.json
       - name: Enforce the model gates
         if: steps.inspect.outputs.gate_status != '0'
         run: |

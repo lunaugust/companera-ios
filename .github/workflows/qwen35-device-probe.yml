@@ -43,7 +43,7 @@ jobs:
       - name: Build diagnostic iPhone app
         run: |
           xcodebuild -project CompaneraQwen35Probe.xcodeproj -scheme Companera \
-            -destination 'generic/platform=iOS' -skipMacroValidation -derivedDataPath "$RUNNER_TEMP/Qwen35DerivedData" \
+            -destination 'generic/platform=iOS' -skipMacroValidation -disableAutomaticPackageResolution -derivedDataPath "$RUNNER_TEMP/Qwen35DerivedData" \
             CODE_SIGNING_ALLOWED=NO build
       - name: Measure and package diagnostic IPA
         run: |

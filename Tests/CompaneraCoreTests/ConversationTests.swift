@@ -389,3 +389,91 @@ private struct SystemTapInvocation: @unchecked Sendable {
     #expect(voice.playbackFinished(playback).isEmpty)
     #expect(voice.generated("late", operation: generation).isEmpty)
 }
+
+@MainActor private final class VoiceOutputStub: VoiceSpeechOutput {
+    var completion: (@MainActor (SpeechPlaybackResult) -> Void)?
+    var spoken: [String] = []
+    func stop() { let callback = completion; completion = nil; callback?(.cancelled) }
+    func speakReply(_ text: String, languageCode: String) -> Bool { true }
+    func speakReply(_ text: String, languageCode: String,
+                    completion: @escaping @MainActor (SpeechPlaybackResult) -> Void) -> Bool {
+        spoken.append(text)
+        self.completion = completion
+        return true
+    }
+    func finish() { let callback = completion; completion = nil; callback?(.finished) }
+}
+
+@MainActor private final class VoiceInputStub: SpeechInput {
+    var sessions: [SessionStub] = []
+    var startError: Error?
+    func start(language: SpeechInputLanguage, installMissingAssets: Bool,
+               onAssetProgress: (@Sendable (Double) -> Void)?) async throws -> any SpeechSession {
+        if let startError { throw startError }
+        let session = SessionStub()
+        sessions.append(session)
+        return session
+    }
+}
+
+@Test @MainActor func coordinatorSubmitsOnceAfterCaptureAndRestartsAfterPlayback() async {
+    let input = VoiceInputStub()
+    let output = VoiceOutputStub()
+    var submitted: [String] = []
+    let voice = VoiceConversationCoordinator(input: input, output: output, language: .englishUnitedStates,
+        generate: { text in submitted.append(text); return "Reply" }, cancelGeneration: {})
+    voice.start()
+    while input.sessions.isEmpty { await Task.yield() }
+    let session = input.sessions[0]
+    while voice.state != .listening { await Task.yield() }
+    session.continuation.yield(.transcript(text: "Hello", isFinal: true))
+    while voice.transcript != "Hello" { await Task.yield() }
+    #expect(submitted.isEmpty)
+    voice.finishTurn()
+    voice.finishTurn()
+    while voice.state != .speaking { await Task.yield() }
+    #expect(session.finishes == 1)
+    #expect(submitted == ["Hello"])
+    #expect(output.spoken == ["Reply"])
+    output.finish()
+    while input.sessions.count < 2 || voice.state != .listening { await Task.yield() }
+    #expect(voice.state == .listening)
+    voice.end()
+}
+
+@Test @MainActor func coordinatorMutePreventsRestartAndEndRejectsPlaybackCompletion() async {
+    let input = VoiceInputStub()
+    let output = VoiceOutputStub()
+    let voice = VoiceConversationCoordinator(input: input, output: output, language: .spanishArgentina,
+        generate: { _ in "Respuesta" }, cancelGeneration: {})
+    voice.start()
+    while input.sessions.isEmpty { await Task.yield() }
+    while voice.state != .listening { await Task.yield() }
+    input.sessions[0].continuation.yield(.transcript(text: "Hola", isFinal: true))
+    while voice.transcript != "Hola" { await Task.yield() }
+    voice.finishTurn()
+    while voice.state != .speaking { await Task.yield() }
+    voice.setMuted(true)
+    output.finish()
+    #expect(voice.state == .muted)
+    #expect(input.sessions.count == 1)
+    voice.end()
+    output.finish()
+    #expect(voice.state == .ended)
+}
+
+@Test @MainActor func coordinatorStartupFailureCanBeRetried() async {
+    let input = VoiceInputStub()
+    input.startError = SpeechServiceError.microphonePermissionDenied
+    let voice = VoiceConversationCoordinator(input: input, output: VoiceOutputStub(), language: .spanishArgentina,
+        generate: { _ in nil }, cancelGeneration: {})
+    voice.start()
+    while voice.state == .preparing { await Task.yield() }
+    #expect(voice.state == .failed)
+    #expect(voice.errorMessage != nil)
+    input.startError = nil
+    voice.start()
+    while voice.state == .preparing { await Task.yield() }
+    #expect(voice.state == .listening)
+    voice.end()
+}

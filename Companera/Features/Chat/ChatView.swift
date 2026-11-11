@@ -14,6 +14,8 @@ struct ChatView: View {
     @State private var showingMemory = false
     @State private var confirmReset = false
     @State private var showingModel = false
+    @State private var showingVoice = false
+    @State private var voice: VoiceConversationCoordinator?
     @State private var nearBottom = true
     private var es: Bool { chat.language == .spanish }
     private var effectiveScheme: ColorScheme { ChatAppearance(rawValue: appearance)?.scheme ?? colorScheme }
@@ -53,9 +55,24 @@ struct ChatView: View {
         .preferredColorScheme(ChatAppearance(rawValue: appearance)?.scheme)
         .task { await chat.start() }
         .onChange(of: scenePhase) { _, phase in
-            if phase != .active { Task { await chat.cancelRecording() } }
+            if phase != .active {
+                voice?.interruptSession()
+                Task { await chat.cancelRecording() }
+            }
         }
         .sheet(isPresented: $showingMemory) { MemoryView(chat: chat) }
+        .fullScreenCover(isPresented: $showingVoice, onDismiss: { voice?.end(); voice = nil }) {
+            if let voice {
+                VoiceConversationView(voice: voice, language: chat.language) {
+                    let recovered = voice.transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if voice.state == .failed && !recovered.isEmpty {
+                        chat.draft = [chat.draft, recovered].filter { !$0.isEmpty }.joined(separator: " ")
+                    }
+                    voice.end()
+                    showingVoice = false
+                }
+            }
+        }
         .confirmationDialog(es ? "¿Empezar una conversación nueva?" : "Start a new conversation?", isPresented: $confirmReset, titleVisibility: .visible) {
             Button(es ? "Empezar de nuevo" : "Start over", role: .destructive) { Task { await chat.newConversation() } }
         } message: { Text(es ? "Se borrará esta conversación. Tus recuerdos aprobados se conservan." : "This conversation will be cleared. Your approved memories will remain.") }
@@ -132,9 +149,18 @@ struct ChatView: View {
         }
     }
 
+    private func openVoice() {
+        guard let coordinator = chat.makeVoiceCoordinator() else { return }
+        voice = coordinator
+        showingVoice = true
+        coordinator.start()
+    }
+
     private var composer: some View {
         HStack(alignment: .bottom, spacing: 8) {
             Menu {
+                Button(es ? "Conversación por voz" : "Voice conversation", systemImage: "waveform") { openVoice() }
+                    .disabled(!chat.isModelReady || !chat.canSend)
                 Button(chat.isRecording ? (es ? "Terminar dictado" : "Finish dictation") : (es ? "Dictar mensaje" : "Dictate message"), systemImage: "mic") { Task { await chat.toggleRecording() } }
                     .disabled(!chat.canToggleRecording)
             } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44) }
@@ -147,12 +173,88 @@ struct ChatView: View {
                 Button { Task { await chat.send() } } label: { Image(systemName: "arrow.up").frame(width: 44, height: 44).background(accent, in: Circle()).foregroundStyle(.black) }
                     .disabled(!chat.canSend || !chat.isModelReady).accessibilityLabel(es ? "Enviar mensaje" : "Send message")
             } else {
-                Button { Task { await chat.toggleRecording() } } label: { Image(systemName: chat.isRecording ? "stop.fill" : "mic.fill").frame(width: 44, height: 44).background(accent, in: Circle()).foregroundStyle(.black) }
-                    .disabled(!chat.canToggleRecording).accessibilityLabel(chat.isRecording ? (es ? "Terminar dictado" : "Finish dictation") : (es ? "Dictar mensaje" : "Dictate message"))
+                Button { openVoice() } label: { Image(systemName: "waveform").frame(width: 44, height: 44).background(accent, in: Circle()).foregroundStyle(.black) }
+                    .disabled(!chat.isModelReady || !chat.canSend).accessibilityLabel(es ? "Conversación por voz" : "Voice conversation")
             }
         }
         .padding(6).background(surface, in: RoundedRectangle(cornerRadius: 24))
         .frame(maxWidth: 660).padding(.horizontal, 18).padding(.bottom, 8).frame(maxWidth: .infinity)
+    }
+}
+
+private struct VoiceConversationView: View {
+    @Bindable var voice: VoiceConversationCoordinator
+    let language: ConversationLanguage
+    let end: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var showTranscript = true
+    private var es: Bool { language == .spanish }
+    private let sage = Color(red: 0.66, green: 0.81, blue: 0.70)
+
+    private var label: String {
+        switch voice.state {
+        case .preparing: es ? "Preparando micrófono" : "Preparing microphone"
+        case .listening: es ? "Te escucho" : "Listening"
+        case .finishingTurn, .generating: es ? "Preparando respuesta" : "Preparing a reply"
+        case .speaking: es ? "Hablando" : "Speaking"
+        case .muted: es ? "Micrófono pausado" : "Microphone muted"
+        case .interrupted: es ? "Conversación pausada" : "Conversation paused"
+        case .failed: es ? "No se pudo continuar" : "Couldn't continue"
+        case .ended: es ? "Conversación terminada" : "Conversation ended"
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 24) {
+            HStack {
+                Text("Compañera").font(.headline)
+                Spacer()
+                Button { showTranscript.toggle() } label: {
+                    Image(systemName: showTranscript ? "text.bubble.fill" : "text.bubble").frame(width: 44, height: 44)
+                }.accessibilityLabel(es ? "Mostrar u ocultar transcripción" : "Show or hide transcript")
+            }.padding(.horizontal, 20)
+            Spacer()
+            ZStack {
+                Circle().fill(sage.opacity(0.10)).frame(width: 230, height: 230).blur(radius: 28)
+                Circle().fill(sage.opacity(0.18)).frame(width: 150, height: 150).blur(radius: 18)
+                Circle().fill(sage).frame(width: 32, height: 32).blur(radius: 3)
+            }.scaleEffect(reduceMotion ? 1 : 1 + CGFloat(min(voice.level, 0.3)))
+                .accessibilityHidden(true)
+            Text(label).font(.title2.weight(.medium)).accessibilityAddTraits(.isHeader)
+            if showTranscript && !voice.transcript.isEmpty {
+                ScrollView { Text(voice.transcript).multilineTextAlignment(.center).textSelection(.enabled) }
+                    .frame(maxHeight: 120).padding(.horizontal, 30)
+            }
+            if let error = voice.errorMessage {
+                Text(error).font(.callout).multilineTextAlignment(.center).padding(.horizontal, 24)
+            }
+            if let progress = voice.assetProgress, progress < 1 {
+                ProgressView(value: progress).padding(.horizontal, 50)
+            }
+            Spacer()
+            if voice.state == .listening {
+                Button(es ? "Terminar de hablar" : "Finish speaking") { voice.finishTurn() }.buttonStyle(.bordered)
+            } else if voice.state == .speaking {
+                Button(es ? "Interrumpir" : "Interrupt") { voice.interruptPlayback() }.buttonStyle(.bordered)
+            } else if voice.state == .interrupted {
+                Button(es ? "Reanudar" : "Resume") { voice.resume() }.buttonStyle(.bordered)
+            } else if voice.state == .failed {
+                Button(es ? "Reintentar e instalar recursos" : "Retry and install assets") { voice.start(installMissingAssets: true) }.buttonStyle(.bordered)
+            }
+            HStack(spacing: 32) {
+                Button { voice.setMuted(!voice.muted) } label: {
+                    Label(voice.muted ? (es ? "Activar" : "Unmute") : (es ? "Pausar" : "Mute"), systemImage: voice.muted ? "mic.slash.fill" : "mic.fill")
+                        .frame(minWidth: 110, minHeight: 48)
+                }.buttonStyle(.bordered).disabled(voice.state == .ended || voice.state == .failed)
+                Button(role: .destructive, action: end) {
+                    Label(es ? "Terminar" : "End", systemImage: "xmark").frame(minWidth: 110, minHeight: 48)
+                }.buttonStyle(.borderedProminent)
+            }.padding(.bottom, 24)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(red: 0.063, green: 0.075, blue: 0.067).ignoresSafeArea())
+        .foregroundStyle(.white).tint(sage).preferredColorScheme(.dark)
+        .onDisappear { voice.end() }
     }
 }
 

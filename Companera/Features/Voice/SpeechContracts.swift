@@ -1,4 +1,5 @@
 import Foundation
+import Observation
 #if canImport(AVFAudio)
 import AVFAudio
 #endif
@@ -258,5 +259,170 @@ struct VoiceTurnDetector {
     func shouldFinish(at time: TimeInterval) -> Bool {
         guard hasTranscript, let lastActivity, time.isFinite, time >= lastActivity else { return false }
         return time - lastActivity >= silenceInterval
+    }
+}
+
+/// Executes the state machine against the native services. All transitions are
+/// main-actor isolated; audio processing remains in the capture service.
+@MainActor @Observable
+final class VoiceConversationCoordinator {
+    private(set) var machine = VoiceConversationMachine()
+    private(set) var level: Float = 0
+    private(set) var errorMessage: String?
+    private(set) var assetProgress: Double?
+    var state: VoiceConversationMachine.State { machine.state }
+    var transcript: String { machine.transcript }
+    var muted: Bool { machine.muted }
+
+    private let input: any SpeechInput
+    private let output: any VoiceSpeechOutput
+    private let language: SpeechInputLanguage
+    private let generate: @MainActor (String) async -> String?
+    private let cancelGeneration: @MainActor () -> Void
+    private var startup: Task<Void, Never>?
+    private var capture: (any SpeechSession)?
+    private var updates: Task<Void, Never>?
+    private var cleanup: Task<Void, Never>?
+    private var generation: Task<Void, Never>?
+    private var detector = VoiceTurnDetector()
+    private var installAssets = false
+
+    init(input: any SpeechInput, output: any VoiceSpeechOutput, language: SpeechInputLanguage,
+         generate: @escaping @MainActor (String) async -> String?,
+         cancelGeneration: @escaping @MainActor () -> Void) {
+        self.input = input
+        self.output = output
+        self.language = language
+        self.generate = generate
+        self.cancelGeneration = cancelGeneration
+    }
+
+    func start(installMissingAssets: Bool = false) {
+        installAssets = installMissingAssets
+        errorMessage = nil
+        apply(machine.begin())
+    }
+    func finishTurn() {
+        guard let id = machine.operationID else { return }
+        apply(machine.finishTurn(operation: id))
+    }
+    func setMuted(_ value: Bool) { apply(machine.setMuted(value)) }
+    func interruptPlayback() { apply(machine.interruptPlayback()) }
+    func interruptSession() { apply(machine.interruptSession()) }
+    func resume() { apply(machine.resume()) }
+    func end() { apply(machine.end()) }
+
+    private func apply(_ effects: [VoiceConversationMachine.Effect]) {
+        for effect in effects {
+            switch effect {
+            case .startCapture(let id): startCapture(id)
+            case .finishCapture(let id): finishCapture(id)
+            case .cancelCapture: cancelCapture()
+            case .generate(let text, let id):
+                generation = Task { [weak self] in
+                    guard let self else { return }
+                    let reply = await self.generate(text)
+                    guard self.machine.operationID == id else { return }
+                    if let reply { self.apply(self.machine.generated(reply, operation: id)) }
+                    else { self.fail(id, message: "No se pudo generar una respuesta.") }
+                }
+            case .cancelGeneration:
+                generation?.cancel()
+                generation = nil
+                cancelGeneration()
+            case .speak(let reply, let id):
+                let started = output.speakReply(reply, languageCode: language.rawValue) { [weak self] result in
+                    guard let self, self.machine.operationID == id else { return }
+                    switch result {
+                    case .finished: self.apply(self.machine.playbackFinished(id))
+                    case .cancelled: self.fail(id, message: "Se interrumpió la reproducción de voz.")
+                    }
+                }
+                if !started { fail(id, message: "No hay una voz instalada para este idioma.") }
+            case .stopSpeaking: output.stop()
+            }
+        }
+    }
+
+    private func startCapture(_ id: UUID) {
+        detector = VoiceTurnDetector()
+        level = 0
+        let previousCleanup = cleanup
+        startup = Task { [weak self] in
+            await previousCleanup?.value
+            guard let self, self.machine.operationID == id, !Task.isCancelled else { return }
+            do {
+                let session = try await self.input.start(language: self.language, installMissingAssets: self.installAssets) { [weak self] progress in
+                    Task { @MainActor in
+                        guard self?.machine.operationID == id else { return }
+                        self?.assetProgress = progress
+                    }
+                }
+                guard self.machine.operationID == id, !Task.isCancelled else { await session.cancel(); return }
+                self.capture = session
+                _ = self.machine.captureStarted(id)
+                self.updates = Task { [weak self] in
+                    do {
+                        for try await update in session.updates {
+                            guard let self, self.machine.operationID == id else { break }
+                            switch update {
+                            case .transcript(let text, let isFinal):
+                                self.machine.recognized(text, isFinal: isFinal, operation: id)
+                                self.detector.observeTranscript(self.machine.transcript)
+                            case .audioLevel(let value):
+                                self.level = value
+                                let now = ProcessInfo.processInfo.systemUptime
+                                self.detector.observe(level: value, at: now)
+                                if self.detector.shouldFinish(at: now) { self.finishTurn() }
+                            }
+                        }
+                        guard let self, self.machine.operationID == id, self.machine.state == .listening else { return }
+                        self.fail(id, message: "Se interrumpió el micrófono.")
+                    } catch {
+                        guard let self, self.machine.operationID == id else { return }
+                        self.fail(id, message: error.localizedDescription)
+                    }
+                }
+            } catch {
+                guard self.machine.operationID == id, !(error is CancellationError) else { return }
+                self.fail(id, message: error.localizedDescription)
+            }
+        }
+    }
+
+    private func finishCapture(_ id: UUID) {
+        guard let session = capture else { fail(id, message: "No se pudo finalizar la grabación."); return }
+        let updateTask = updates
+        Task { [weak self] in
+            await session.finish()
+            await updateTask?.value
+            guard let self, self.machine.operationID == id else { return }
+            self.capture = nil
+            self.updates = nil
+            self.apply(self.machine.captureFinished(id))
+        }
+    }
+
+    private func cancelCapture() {
+        startup?.cancel()
+        updates?.cancel()
+        let pending = startup
+        let session = capture
+        let prior = cleanup
+        startup = nil
+        updates = nil
+        capture = nil
+        level = 0
+        cleanup = Task {
+            await prior?.value
+            await pending?.value
+            await session?.cancel()
+        }
+    }
+
+    private func fail(_ id: UUID, message: String) {
+        guard machine.operationID == id else { return }
+        errorMessage = message
+        apply(machine.fail(operation: id))
     }
 }

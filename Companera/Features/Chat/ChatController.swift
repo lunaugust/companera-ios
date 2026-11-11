@@ -75,11 +75,19 @@ final class ChatController {
     func send() async {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, canSend else { return }
+        do { _ = try makeRequest(latestMessage: text).budgeted() }
+        catch { errorMessage = error.localizedDescription; return }
+        draft = ""
+        await submit(text, readReply: speakReplies)
+    }
+
+    @discardableResult
+    func submit(_ text: String, readReply: Bool = false) async -> String? {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, canSend else { return nil }
         let request: ChatRequest
         do { request = try makeRequest(latestMessage: text).budgeted() }
-        catch { errorMessage = error.localizedDescription; return }
+        catch { errorMessage = error.localizedDescription; return nil }
         let replyLanguage = language
-        draft = ""
         messages.append(ChatMessage(role: .user, text: text, isComplete: true))
         let answer = ChatMessage(role: .assistant, text: "")
         messages.append(answer)
@@ -99,22 +107,31 @@ final class ChatController {
             }
             generationTask = task
             let result = try await task.value
-            guard generationID == id, !task.isCancelled else { return }
+            guard generationID == id, !task.isCancelled else { return nil }
             guard !result.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
                 throw LocalModelError.emptyResponse
             }
             updateMessage(answer.id, text: result, isComplete: true)
             completedHistory.append(CompletedExchange(user: text, assistant: result))
             status = "Modelo local listo"
-            if speakReplies && !speech.speakReply(result, languageCode: replyLanguage.speechLanguage.rawValue) {
+            if readReply && !speech.speakReply(result, languageCode: replyLanguage.speechLanguage.rawValue) {
                 errorMessage = "No hay una voz instalada para este idioma."
             }
+            return result
         } catch {
-            guard generationID == id else { return }
+            guard generationID == id else { return nil }
             updateMessage(answer.id, text: "No pude responder ahora. Probá de nuevo.")
             status = "Error del modelo local"
             errorMessage = error.localizedDescription
+            return nil
         }
+    }
+
+    func makeVoiceCoordinator() -> VoiceConversationCoordinator? {
+        guard isModelReady, canSend, let output = speech as? any VoiceSpeechOutput else { return nil }
+        return VoiceConversationCoordinator(input: speechInput, output: output, language: language.speechLanguage,
+            generate: { [weak self] text in await self?.submit(text) },
+            cancelGeneration: { [weak self] in self?.stopGeneration() })
     }
 
     func stopGeneration() {

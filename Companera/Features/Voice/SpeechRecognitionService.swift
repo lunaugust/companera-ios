@@ -69,7 +69,7 @@ public enum NativeSpeechRecognitionService {
             attributeOptions: []
         )
 
-        let installed = SpeechTranscriber.installedLocales.contains {
+        let installed = await SpeechTranscriber.installedLocales.contains {
             Locale.canonicalIdentifier(from: $0.identifier)
                 == Locale.canonicalIdentifier(from: locale.identifier)
         }
@@ -134,7 +134,10 @@ public final class SpeechRecognitionSession {
         try audioSession.setCategory(.record, mode: .measurement, options: [])
         try audioSession.setActive(true)
 
-        let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber])
+        guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]) else {
+            try? audioSession.setActive(false, options: .notifyOthersOnDeactivation)
+            throw SpeechServiceError.audioInputUnavailable
+        }
         let converter = AnalyzerInputConverter(analyzerFormat: format)
         let (inputSequence, inputContinuation) = AsyncStream<AnalyzerInput>.makeStream()
         let analyzer = SpeechAnalyzer(modules: [transcriber])

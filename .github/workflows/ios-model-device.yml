@@ -36,15 +36,13 @@ jobs:
       - name: Build unsigned iPhone model probe
         run: |
           xcodebuild \
-            -project Companera.xcodeproj \
+            -project CompaneraProbe.xcodeproj \
             -scheme Companera \
             -configuration Debug \
             -destination 'generic/platform=iOS' \
             -jobs 2 \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
             CODE_SIGNING_ALLOWED=NO \
-            SWIFT_ENABLE_EXPLICIT_MODULES=NO \
-            SWIFT_ACTIVE_COMPILATION_CONDITIONS='DEBUG MODEL_PROBE' \
             build
 
       - name: Measure built app and package unsigned IPA

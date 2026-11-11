@@ -121,10 +121,10 @@ public final class SpeechRecognitionSession {
         let pair = AsyncThrowingStream<SpeechRecognitionUpdate, Error>.makeStream()
         updates = pair.stream
         updateContinuation = pair.continuation
+        self.transcriber = transcriber
         pair.continuation.onTermination = { [weak self] _ in
             Task { @MainActor in await self?.cancel() }
         }
-        self.transcriber = transcriber
     }
 
     private var transcriber: SpeechTranscriber

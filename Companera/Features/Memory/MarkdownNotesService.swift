@@ -186,7 +186,7 @@ struct MarkdownNotesService {
         return try operation()
     }
 
-    private func coordinatedWrite<T>(_ folderURL: URL, operation: (URL) throws -> T) throws -> T {
+    private func coordinatedWrite<T>(_ folderURL: URL, operation: @escaping (URL) throws -> T) throws -> T {
         try coordinate(folderURL, reading: false, writeOptions: .forMerging, operation: operation)
     }
 

@@ -32,3 +32,7 @@ The current project is a UI scaffold only. It has no model assets, speech recogn
 ## Model feasibility gate
 
 Before integrating inference, export the candidate Qwen2.5 1.5B Instruct model for iOS with Core AI, then validate the model package size (target: about 1 GB or less), cold-load behavior, and bilingual conversation quality on the target iPhone. Do not silently change the model or size target if it fails this gate.
+
+The owner has installed the unsigned scaffold on an iPhone 15 Pro and confirmed that the welcome screen opens. The next part of T0 runs once when the export workflow is first pushed, and can be rerun with **Export iPhone model for feasibility check** from GitHub Actions. It uses [Apple's Qwen2.5 Core AI recipe](https://github.com/apple/coreai-models/blob/main/models/qwen2/README.md) at a pinned commit, exports the iOS group-8 4-bit variant, and records the exact resource size in the run summary and `model-size-report` artifact. A model artifact is uploaded only when the resources fit the 1 GiB gate. The workflow can take substantial runner time and does not yet produce an installable model-bearing app.
+
+After the export, T0 still requires a model-bearing iPhone build and on-device measurements: built app size, cold load, first token, peak memory, generation speed, bilingual response quality, and text chat in airplane mode. Installation of the scaffold alone does not satisfy this gate.

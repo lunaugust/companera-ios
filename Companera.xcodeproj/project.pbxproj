@@ -12,6 +12,9 @@
 		A10000000000000000000004 /* MarkdownNotesService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005 /* MarkdownNotesService.swift */; };
 		A10000000000000000000005 /* SpeechRecognitionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000006 /* SpeechRecognitionService.swift */; };
 		A10000000000000000000006 /* SpeechSynthesisService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000007 /* SpeechSynthesisService.swift */; };
+		A10000000000000000000007 /* ModelProbeView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000008 /* ModelProbeView.swift */; };
+		A10000000000000000000008 /* ModelResources in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000009 /* ModelResources */; };
+		A10000000000000000000009 /* CoreAILM in Frameworks */ = {isa = PBXBuildFile; productRef = H10000000000000000000002 /* CoreAILM */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -21,11 +24,13 @@
 		B10000000000000000000005 /* MarkdownNotesService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownNotesService.swift; sourceTree = "<group>"; };
 		B10000000000000000000006 /* SpeechRecognitionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechRecognitionService.swift; sourceTree = "<group>"; };
 		B10000000000000000000007 /* SpeechSynthesisService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechSynthesisService.swift; sourceTree = "<group>"; };
+		B10000000000000000000008 /* ModelProbeView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelProbeView.swift; sourceTree = "<group>"; };
+		B10000000000000000000009 /* ModelResources */ = {isa = PBXFileReference; lastKnownFileType = folder; path = ModelResources; sourceTree = "<group>"; };
 		B10000000000000000000003 /* Companera.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Companera.app; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		C10000000000000000000001 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C10000000000000000000001 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000009 /* CoreAILM in Frameworks */,); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -43,6 +48,7 @@
 			sourceTree = "<group>";
 			children = (
 				B10000000000000000000001 /* CompaneraApp.swift */,
+				B10000000000000000000009 /* ModelResources */,
 				D10000000000000000000004 /* Features */,
 			);
 		};
@@ -60,6 +66,7 @@
 			isa = PBXGroup;
 			children = (
 				B10000000000000000000002 /* ChatView.swift */,
+				B10000000000000000000008 /* ModelProbeView.swift */,
 			);
 			path = Chat;
 			sourceTree = "<group>";
@@ -104,6 +111,9 @@
 			buildRules = ();
 			dependencies = ();
 			name = Companera;
+			packageProductDependencies = (
+				H10000000000000000000002 /* CoreAILM */,
+			);
 			productName = Companera;
 			productReference = B10000000000000000000003 /* Companera.app */;
 			productType = "com.apple.product-type.application";
@@ -123,6 +133,9 @@
 			developmentRegion = es;
 			knownRegions = (en, es, Base);
 			mainGroup = D10000000000000000000001;
+			packageReferences = (
+				H10000000000000000000001 /* XCRemoteSwiftPackageReference "coreai-models" */,
+			);
 			productRefGroup = D10000000000000000000003 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -131,7 +144,7 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		C10000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C10000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000008 /* ModelResources in Resources */,); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -145,6 +158,7 @@
 				A10000000000000000000004 /* MarkdownNotesService.swift in Sources */,
 				A10000000000000000000005 /* SpeechRecognitionService.swift in Sources */,
 				A10000000000000000000006 /* SpeechSynthesisService.swift in Sources */,
+				A10000000000000000000007 /* ModelProbeView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -262,6 +276,25 @@
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		H10000000000000000000001 /* XCRemoteSwiftPackageReference "coreai-models" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/apple/coreai-models.git";
+			requirement = {
+				kind = revision;
+				revision = 0bfb548d15729b49c1e2c9049e46548626db98ae;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		H10000000000000000000002 /* CoreAILM */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = H10000000000000000000001 /* XCRemoteSwiftPackageReference "coreai-models" */;
+			productName = CoreAILM;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 	};
 	rootObject = E10000000000000000000002 /* Project object */;

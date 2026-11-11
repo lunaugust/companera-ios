@@ -1,0 +1,63 @@
+name: Build model probe for iPhone
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/ios-model-device.yml
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  build-probe:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Download validated model export
+        uses: actions/download-artifact@v4
+        with:
+          name: Companera-Qwen2.5-1.5B-Instruct-ios
+          run-id: 43039162595
+          github-token: ${{ github.token }}
+          path: Companera/ModelResources/Companera-Qwen2.5-1.5B-Instruct
+
+      - name: Include model and runtime licenses
+        run: |
+          curl -fLsS 'https://huggingface.co/Qwen/Qwen2.5-1.5B-Instruct/resolve/989aa7980e4cf806f80c7fef2b1adb7bc71aa306/LICENSE' \
+            -o Companera/ModelResources/Qwen-LICENSE.txt
+          curl -fLsS 'https://raw.githubusercontent.com/apple/coreai-models/0bfb548d15729b49c1e2c9049e46548626db98ae/LICENSE' \
+            -o Companera/ModelResources/CoreAIModels-LICENSE.txt
+          du -sh Companera/ModelResources
+
+      - name: Build unsigned iPhone model probe
+        run: |
+          xcodebuild \
+            -project Companera.xcodeproj \
+            -scheme Companera \
+            -configuration Debug \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath "$RUNNER_TEMP/DerivedData" \
+            CODE_SIGNING_ALLOWED=NO \
+            SWIFT_ACTIVE_COMPILATION_CONDITIONS='DEBUG MODEL_PROBE' \
+            build
+
+      - name: Measure built app and package unsigned IPA
+        run: |
+          app="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphoneos/Companera.app"
+          du -sh "$app" | tee -a "$GITHUB_STEP_SUMMARY"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          ditto "$app" "$RUNNER_TEMP/ipa/Payload/Companera.app"
+          cd "$RUNNER_TEMP/ipa"
+          zip -qry "$RUNNER_TEMP/Companera-model-probe-unsigned.ipa" Payload
+          du -sh "$RUNNER_TEMP/Companera-model-probe-unsigned.ipa" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Companera-model-probe-unsigned-iphone
+          path: ${{ runner.temp }}/Companera-model-probe-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7

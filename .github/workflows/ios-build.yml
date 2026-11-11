@@ -37,7 +37,6 @@ jobs:
             -scheme Companera \
             -destination 'generic/platform=iOS Simulator' \
             -derivedDataPath "$RUNNER_TEMP/DerivedData" \
-            INFOPLIST_KEY_CompaneraBuildCommit="$GITHUB_SHA" \
             CODE_SIGNING_ALLOWED=NO \
             build
 

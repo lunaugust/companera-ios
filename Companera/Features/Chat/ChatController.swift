@@ -121,8 +121,9 @@ final class ChatController {
         guard canToggleRecording else { return }
         if let recording {
             recordingState = .stopping
+            let updatesTask = recordingTask
             await recording.finish()
-            await recordingTask?.value
+            await updatesTask?.value
             return
         }
         recordingState = .preparing

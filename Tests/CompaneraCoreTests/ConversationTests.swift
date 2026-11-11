@@ -175,3 +175,35 @@ private final class InputStub: SpeechInput {
     #expect(input.session.cancelled)
     #expect(chat.recordingState == .idle)
 }
+
+#if canImport(AVFAudio)
+import AVFAudio
+
+private final class BufferSinkStub: AudioBufferSink, Sendable {
+    let received: @Sendable (Bool) -> Void
+    init(received: @escaping @Sendable (Bool) -> Void) { self.received = received }
+    func append(_ buffer: AVAudioPCMBuffer, at time: AVAudioTime?) {
+        received(Thread.isMainThread)
+    }
+}
+
+// Simulates AVFAudio retaining a non-Sendable Objective-C block and invoking it
+// on its own queue. This must not inherit the test's main-actor executor check.
+private struct SystemTapInvocation: @unchecked Sendable {
+    let callback: AVAudioNodeTapBlock
+    func invoke() {
+        let format = AVAudioFormat(standardFormatWithSampleRate: 48000, channels: 1)!
+        let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 16)!
+        callback(buffer, AVAudioTime(sampleTime: 0, atRate: 48000))
+    }
+}
+
+@Test @MainActor func audioTapRunsOnFrameworkQueueWithoutMainActorAssertion() async {
+    let ranOnMain = await withCheckedContinuation { continuation in
+        let sink = BufferSinkStub { continuation.resume(returning: $0) }
+        let invocation = SystemTapInvocation(callback: AudioTapCallback.make(for: sink))
+        DispatchQueue.global().async { invocation.invoke() }
+    }
+    #expect(!ranOnMain)
+}
+#endif

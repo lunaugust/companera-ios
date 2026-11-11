@@ -153,7 +153,7 @@ public final class SpeechRecognitionSession: SpeechSession {
             }
             SpeechDiagnostics.stage("input-format-validated")
             inputNode.installTap(onBus: 0, bufferSize: 1_024, format: inputFormat,
-                                 block: Self.audioTap(bridge))
+                                 block: AudioTapCallback.make(for: bridge))
             tapInstalled = true
             SpeechDiagnostics.stage("tap-installed")
             try engine.start()
@@ -169,12 +169,6 @@ public final class SpeechRecognitionSession: SpeechSession {
     private func checkActive() throws {
         try Task.checkCancellation()
         if isFinished { throw CancellationError() }
-    }
-
-    // These factories are nonisolated: framework callbacks must not inherit
-    // the main actor's executor check when invoked on an audio/permission thread.
-    nonisolated private static func audioTap(_ bridge: SpeechAudioInputBridge) -> AVAudioNodeTapBlock {
-        { buffer, time in bridge.append(buffer, at: time) }
     }
 
     nonisolated private static func conversionErrorHandler(_ session: SpeechRecognitionSession) -> @Sendable (Error) -> Void {
@@ -244,7 +238,7 @@ public final class SpeechRecognitionSession: SpeechSession {
 }
 
 /// Serializes converter access between the real-time audio callback and stop().
-private final class SpeechAudioInputBridge: @unchecked Sendable {
+private final class SpeechAudioInputBridge: AudioBufferSink, @unchecked Sendable {
     private let lock = NSLock()
     private let converter: AnalyzerInputConverter
     private let continuation: AsyncStream<AnalyzerInput>.Continuation

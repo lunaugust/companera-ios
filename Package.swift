@@ -9,9 +9,9 @@ let package = Package(
     products: [.library(name: "CompaneraCore", targets: ["CompaneraCore"])],
     targets: [
         .target(name: "CompaneraCore", path: "Companera/Features", exclude: [
-            "Voice", "Chat/ChatView.swift", "Chat/ModelProbeView.swift", "Memory/MemoryView.swift",
+            "Voice/SpeechRecognitionService.swift", "Voice/SpeechSynthesisService.swift", "Chat/ChatView.swift", "Chat/ModelProbeView.swift", "Memory/MemoryView.swift",
             "Memory/MarkdownNotesService.swift"
-        ], sources: ["Chat/ChatController.swift", "Chat/OnDeviceModelAdapter.swift", "Memory/MemoryStore.swift"]),
+        ], sources: ["Chat/ChatController.swift", "Chat/OnDeviceModelAdapter.swift", "Memory/MemoryStore.swift", "Voice/SpeechContracts.swift"]),
         .testTarget(name: "CompaneraCoreTests", dependencies: ["CompaneraCore"])
     ]
 )

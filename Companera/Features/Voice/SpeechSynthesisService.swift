@@ -1,0 +1,82 @@
+import AVFAudio
+import Foundation
+
+/// A value type suitable for displaying system voices in a native picker.
+public struct SpeechVoiceOption: Identifiable, Sendable, Hashable {
+    public let identifier: String
+    public let name: String
+    public let languageCode: String
+    public let quality: Int
+
+    public var id: String { identifier }
+}
+
+/// Text-to-speech backed by the voices currently available on this iPhone.
+/// Voice availability and names are system-managed and can vary by device.
+@MainActor
+public final class NativeSpeechSynthesisService: NSObject, AVSpeechSynthesizerDelegate {
+    private let synthesizer = AVSpeechSynthesizer()
+
+    public override init() {
+        super.init()
+        synthesizer.delegate = self
+    }
+
+    /// Returns the voices currently installed for a BCP-47 language tag such
+    /// as `es-AR`, `en-US`, or `en-GB`.
+    public func availableVoices(languageCode: String) -> [SpeechVoiceOption] {
+        AVSpeechSynthesisVoice.speechVoices()
+            .filter { $0.language.caseInsensitiveCompare(languageCode) == .orderedSame }
+            .map {
+                SpeechVoiceOption(
+                    identifier: $0.identifier,
+                    name: $0.name,
+                    languageCode: $0.language,
+                    quality: $0.quality.rawValue
+                )
+            }
+            .sorted { $0.quality > $1.quality }
+    }
+
+    /// Speaks using a selected installed voice when possible, then falls back
+    /// to any available voice matching the requested locale.
+    /// Returns `false` if the device has no voice for that locale.
+    @discardableResult
+    public func speak(
+        _ text: String,
+        languageCode: String,
+        preferredVoiceIdentifier: String? = nil,
+        rate: Float = AVSpeechUtteranceDefaultSpeechRate
+    ) -> Bool {
+        let cleanedText = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !cleanedText.isEmpty else { return true }
+
+        let voices = AVSpeechSynthesisVoice.speechVoices()
+        let selectedVoice = preferredVoiceIdentifier.flatMap { id in
+            voices.first { $0.identifier == id && $0.language.caseInsensitiveCompare(languageCode) == .orderedSame }
+        } ?? AVSpeechSynthesisVoice(language: languageCode)
+
+        guard let selectedVoice else { return false }
+
+        let utterance = AVSpeechUtterance(string: cleanedText)
+        utterance.voice = selectedVoice
+        utterance.rate = min(max(rate, AVSpeechUtteranceMinimumSpeechRate), AVSpeechUtteranceMaximumSpeechRate)
+        synthesizer.speak(utterance)
+        return true
+    }
+
+    public var isSpeaking: Bool { synthesizer.isSpeaking }
+
+    @discardableResult
+    public func pause() -> Bool {
+        synthesizer.pauseSpeaking(at: .word)
+    }
+
+    public func resume() {
+        synthesizer.continueSpeaking()
+    }
+
+    public func stop() {
+        synthesizer.stopSpeaking(at: .immediate)
+    }
+}

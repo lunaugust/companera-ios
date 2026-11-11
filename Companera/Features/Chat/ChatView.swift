@@ -38,6 +38,9 @@ struct ChatView: View {
     var body: some View {
         VStack(spacing: 0) {
             header
+            if !chat.isModelReady {
+                modelPreparation
+            } else {
             ScrollViewReader { proxy in
                 ScrollView {
                     LazyVStack(alignment: .leading, spacing: 24) {
@@ -61,6 +64,7 @@ struct ChatView: View {
                 }
             }
             composer
+            }
         }
         .background(canvas.ignoresSafeArea())
         .tint(accent)
@@ -90,7 +94,7 @@ struct ChatView: View {
         } message: { Text(es ? "Se borrará esta conversación. Tus recuerdos aprobados se conservan." : "This conversation will be cleared. Your approved memories will remain.") }
         .alert(es ? "Modelo local" : "Local model", isPresented: $showingModel) {
             Button("OK", role: .cancel) { }
-            if !chat.isModelReady { Button(es ? "Reintentar" : "Retry") { Task { await chat.start() } } }
+            if !chat.isModelReady && !chat.isModelLoading { Button(es ? "Reintentar" : "Retry") { Task { await chat.start() } } }
         } message: { Text("Qwen2.5 1.5B Instruct\n\(statusLabel)") }
         .alert(es ? "Faltan recursos de voz" : "Speech assets needed", isPresented: $chat.needsSpeechAssets) {
             Button(es ? "Instalar" : "Install") { Task { await chat.toggleRecording(installMissingAssets: true) } }
@@ -99,6 +103,24 @@ struct ChatView: View {
         .alert("Compañera", isPresented: Binding(get: { chat.errorMessage != nil }, set: { if !$0 { chat.errorMessage = nil } })) {
             Button("OK") { chat.errorMessage = nil }
         } message: { Text(chat.errorMessage ?? "") }
+    }
+
+    private var modelPreparation: some View {
+        VStack(spacing: 20) {
+            Spacer()
+            if chat.isModelLoading {
+                ProgressView().controlSize(.large)
+            } else {
+                Image(systemName: "exclamationmark.circle").font(.largeTitle).foregroundStyle(accent)
+            }
+            Text(statusLabel).font(.title3.weight(.medium)).multilineTextAlignment(.center)
+            Text(es ? "El modelo se prepara en tu iPhone. Podés abrir el menú para revisar los ajustes." : "The model prepares on your iPhone. You can open the menu to review settings.")
+                .multilineTextAlignment(.center).foregroundStyle(.secondary)
+            if !chat.isModelLoading {
+                Button(es ? "Reintentar" : "Retry") { Task { await chat.start() } }.buttonStyle(.borderedProminent)
+            }
+            Spacer()
+        }.padding(24).frame(maxWidth: 450).frame(maxWidth: .infinity)
     }
 
     private var header: some View {

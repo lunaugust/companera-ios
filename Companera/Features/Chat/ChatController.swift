@@ -26,6 +26,7 @@ final class ChatController {
     var draft = ""
     var status = "Preparando modelo local…"
     private(set) var isModelReady = false
+    private(set) var isModelLoading = true
     var errorMessage: String?
     var isGenerating = false
     private(set) var recordingState: RecordingState = .idle
@@ -59,6 +60,9 @@ final class ChatController {
     private var recordingTask: Task<Void, Never>?
 
     func start() async {
+        isModelLoading = true
+        status = "Preparando modelo local…"
+        defer { isModelLoading = false }
         do {
             memoryStore = try LocalMemoryStore.makeDefault()
             try await refreshMemory()

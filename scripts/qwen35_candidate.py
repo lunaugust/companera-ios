@@ -9,6 +9,7 @@ import argparse
 import hashlib
 import json
 import pathlib
+import struct
 import urllib.request
 
 REPOSITORY = "augible/qwen3.5-2b-4bit-text-mlx"
@@ -70,6 +71,22 @@ def main():
                 if name == "chat_template.jinja":
                     info["supports_enable_thinking"] = "enable_thinking" in path.read_text()
         report["files"][name] = info
+    if directory and (directory / "config.json").is_file() and (directory / "model.safetensors").is_file():
+        try:
+            config = json.loads((directory / "config.json").read_text())
+            with (directory / "model.safetensors").open("rb") as source:
+                header_size = struct.unpack("<Q", source.read(8))[0]
+                if header_size > 100_000_000:
+                    raise ValueError("safetensors header is unexpectedly large")
+                header = json.loads(source.read(header_size))
+            tensor_names = [name for name in header if name != "__metadata__"]
+            vision_names = [name for name in tensor_names if any(part in name.lower() for part in ("vision", "visual", "image_tower"))]
+            report["architecture"] = {"model_type": config.get("model_type"), "tensor_count": len(tensor_names),
+                                      "vision_named_tensors": vision_names}
+            if config.get("model_type") != "qwen3_5_text" or vision_names:
+                report["errors"].append("unexpected model type or vision-named tensors")
+        except Exception as error:
+            report["errors"].append(f"architecture inspection failed: {error}")
     total = sum(size for size, _ in FILES.values())
     report["expected_resource_bytes"] = total
     report["bytes_over_limit"] = max(0, total - LIMIT)

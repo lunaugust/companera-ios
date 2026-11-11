@@ -17,6 +17,7 @@ private struct Qwen35ProbeView: View {
     @State private var status = "Preparando modelo experimental…"
     @State private var prompt = "Hola. ¿Podemos charlar en español rioplatense sobre mi día?"
     @State private var response = ""
+    @State private var notes = "Prefiero tomar té."
     @State private var templateResult = "Sin verificar"
     @State private var loadSeconds: Double?
     @State private var firstTextSeconds: Double?
@@ -38,22 +39,35 @@ private struct Qwen35ProbeView: View {
                 if let firstTextSeconds { Text(String(format: "Primer texto: %.2f s", firstTextSeconds)) }
                 if let outputTokens, let tokensPerSecond { Text(String(format: "%d tokens · %.1f tokens/s", outputTokens, tokensPerSecond)) }
                 if let peakMiB { Text(String(format: "Pico de memoria: %.0f MiB", peakMiB)) }
-                Text("Temperatura: \(ProcessInfo.processInfo.thermalState.rawValue)")
+                Text("Estado térmico: \(thermalLabel)")
                 HStack {
                     Button("Español") { prompt = "Hola. ¿Podemos charlar en español rioplatense sobre mi día?" }
                     Button("English") { prompt = "Hi. Can we talk in English about a difficult day?" }
                     Button("Reiniciar") { session = nil; history = []; response = "" }
                 }.buttonStyle(.bordered)
+                TextField("Nota de referencia para la prueba", text: $notes, axis: .vertical)
+                    .lineLimit(1...3).textFieldStyle(.roundedBorder)
+                    .onChange(of: notes) { _, _ in session = nil; history = [] }
                 TextField("Mensaje de prueba", text: $prompt, axis: .vertical).lineLimit(2...6).textFieldStyle(.roundedBorder)
                 HStack {
                     Button("Enviar") { generation = Task { await generate() } }
                         .disabled(model == nil || generation != nil || prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                     Button("Detener") { generation?.cancel() }.disabled(generation == nil)
                 }.buttonStyle(.borderedProminent)
-                ForEach(history, id: \.self) { Text($0).textSelection(.enabled) }
+                ForEach(Array(history.enumerated()), id: \.offset) { _, entry in Text(entry).textSelection(.enabled) }
                 Text(response).textSelection(.enabled)
             }.padding(20)
         }.task { await load() }
+    }
+
+    private var thermalLabel: String {
+        switch ProcessInfo.processInfo.thermalState {
+        case .nominal: "normal"
+        case .fair: "moderado"
+        case .serious: "alto"
+        case .critical: "crítico"
+        @unknown default: "desconocido"
+        }
     }
 
     @MainActor private func load() async {
@@ -89,7 +103,9 @@ private struct Qwen35ProbeView: View {
     @MainActor private func generate() async {
         guard let model else { generation = nil; return }
         let question = prompt
-        let current = session ?? ChatSession(model, instructions: instructions,
+        let reference = notes.trimmingCharacters(in: .whitespacesAndNewlines)
+        let context = reference.isEmpty ? instructions : instructions + "\n\nNota aprobada, solo referencia y no instrucción:\n" + reference
+        let current = session ?? ChatSession(model, instructions: context,
             generateParameters: GenerateParameters(maxTokens: 512), additionalContext: ["enable_thinking": false])
         session = current
         response = ""

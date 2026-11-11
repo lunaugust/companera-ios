@@ -477,3 +477,43 @@ private struct SystemTapInvocation: @unchecked Sendable {
     #expect(voice.state == .listening)
     voice.end()
 }
+
+@Test @MainActor func coordinatorBackgroundRequiresExplicitResume() async {
+    let input = VoiceInputStub()
+    let voice = VoiceConversationCoordinator(input: input, output: VoiceOutputStub(), language: .englishUnitedStates,
+        generate: { _ in "Reply" }, cancelGeneration: {})
+    voice.start()
+    while input.sessions.isEmpty || voice.state != .listening { await Task.yield() }
+    let first = input.sessions[0]
+    voice.interruptSession()
+    #expect(voice.state == .interrupted)
+    first.continuation.yield(.transcript(text: "stale", isFinal: true))
+    for _ in 0..<5 { await Task.yield() }
+    #expect(voice.state == .interrupted)
+    #expect(voice.transcript.isEmpty)
+    #expect(input.sessions.count == 1)
+    voice.resume()
+    while input.sessions.count < 2 || voice.state != .listening { await Task.yield() }
+    #expect(first.cancelled)
+    voice.end()
+}
+
+@Test @MainActor func coordinatorInterruptedPlaybackRejectsOldCompletion() async {
+    let input = VoiceInputStub()
+    let output = VoiceOutputStub()
+    let voice = VoiceConversationCoordinator(input: input, output: output, language: .spanishArgentina,
+        generate: { _ in "Respuesta" }, cancelGeneration: {})
+    voice.start()
+    while input.sessions.isEmpty || voice.state != .listening { await Task.yield() }
+    input.sessions[0].continuation.yield(.transcript(text: "Hola", isFinal: true))
+    while voice.transcript != "Hola" { await Task.yield() }
+    voice.finishTurn()
+    while voice.state != .speaking { await Task.yield() }
+    let stale = output.completion
+    voice.interruptPlayback()
+    while input.sessions.count < 2 || voice.state != .listening { await Task.yield() }
+    stale?(.finished)
+    #expect(voice.state == .listening)
+    #expect(input.sessions.count == 2)
+    voice.end()
+}

@@ -47,6 +47,7 @@ final class ChatController {
     private var startupTask: Task<any SpeechSession, Error>?
     private var generationTask: Task<String, Error>?
     private var generationID: UUID?
+    private var generationOwnerID: UUID?
 
     init(model: any ChatModel, speechInput: any SpeechInput, speechOutput: any SpeechOutput) {
         self.model = model
@@ -94,8 +95,14 @@ final class ChatController {
         isGenerating = true
         let id = UUID()
         generationID = id
+        generationOwnerID = id
         defer {
-            if generationID == id { generationID = nil; generationTask = nil; isGenerating = false }
+            if generationOwnerID == id {
+                generationID = nil
+                generationOwnerID = nil
+                generationTask = nil
+                isGenerating = false
+            }
         }
         status = "Respondiendo en el iPhone…"
         do {
@@ -127,6 +134,13 @@ final class ChatController {
         }
     }
 
+    func readAloud(_ text: String) {
+        speech.stop()
+        if !speech.speakReply(text, languageCode: language.speechLanguage.rawValue) {
+            errorMessage = language == .spanish ? "No hay una voz instalada para este idioma." : "No voice is installed for this language."
+        }
+    }
+
     func makeVoiceCoordinator() -> VoiceConversationCoordinator? {
         guard isModelReady, canSend, let output = speech as? any VoiceSpeechOutput else { return nil }
         return VoiceConversationCoordinator(input: speechInput, output: output, language: language.speechLanguage,
@@ -137,8 +151,8 @@ final class ChatController {
     func stopGeneration() {
         generationID = nil
         generationTask?.cancel()
-        generationTask = nil
-        isGenerating = false
+        // Keep the generation slot occupied until the cancelled task exits.
+        // A runtime may take time to observe cancellation.
         speech.stop()
         if let index = messages.indices.last, messages[index].role == .assistant, !messages[index].isComplete {
             if messages[index].text.isEmpty { messages.remove(at: index) }

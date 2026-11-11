@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 private enum ChatAppearance: String, CaseIterable, Identifiable {
     case system, light, dark
@@ -139,7 +140,13 @@ struct ChatView: View {
                 .padding(message.role == .user ? 14 : 0)
                 .background(message.role == .user ? surface : .clear, in: RoundedRectangle(cornerRadius: 18))
                 .contextMenu {
+                    Button(es ? "Copiar" : "Copy", systemImage: "doc.on.doc") {
+                        UIPasteboard.general.string = message.text
+                    }
                     if message.role == .assistant && message.isComplete {
+                        Button(es ? "Leer en voz alta" : "Read aloud", systemImage: "speaker.wave.2") {
+                            chat.readAloud(message.text)
+                        }
                         Button(es ? "Proponer como recuerdo" : "Propose memory", systemImage: "book.badge.plus") {
                             chat.memoryDraft = message.text; showingMemory = true
                         }

@@ -284,6 +284,7 @@ final class VoiceConversationCoordinator {
     private var updates: Task<Void, Never>?
     private var cleanup: Task<Void, Never>?
     private var generation: Task<Void, Never>?
+    private var generationCleanup: Task<Void, Never>?
     private var detector = VoiceTurnDetector()
     private var installAssets = false
 
@@ -327,9 +328,15 @@ final class VoiceConversationCoordinator {
                     else { self.fail(id, message: "No se pudo generar una respuesta.") }
                 }
             case .cancelGeneration:
-                generation?.cancel()
+                let pending = generation
+                let previous = generationCleanup
+                pending?.cancel()
                 generation = nil
                 cancelGeneration()
+                generationCleanup = Task {
+                    await previous?.value
+                    await pending?.value
+                }
             case .speak(let reply, let id):
                 let started = output.speakReply(reply, languageCode: language.rawValue) { [weak self] result in
                     guard let self, self.machine.operationID == id else { return }
@@ -348,8 +355,10 @@ final class VoiceConversationCoordinator {
         detector = VoiceTurnDetector()
         level = 0
         let previousCleanup = cleanup
+        let previousGeneration = generationCleanup
         startup = Task { [weak self] in
             await previousCleanup?.value
+            await previousGeneration?.value
             guard let self, self.machine.operationID == id, !Task.isCancelled else { return }
             do {
                 let session = try await self.input.start(language: self.language, installMissingAssets: self.installAssets) { [weak self] progress in

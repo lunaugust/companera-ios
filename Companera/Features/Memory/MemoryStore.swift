@@ -52,24 +52,23 @@ enum MemoryStoreError: LocalizedError {
 /// Persistent app-local storage for the three allowlisted notes.
 /// The chat transcript is intentionally not represented or persisted here.
 actor LocalMemoryStore {
-    static func makeDefault(fileManager: FileManager = .default) throws -> LocalMemoryStore {
-        let appSupport = try fileManager.url(
+    static func makeDefault() throws -> LocalMemoryStore {
+        let appSupport = try FileManager.default.url(
             for: .applicationSupportDirectory,
             in: .userDomainMask,
             appropriateFor: nil,
             create: true
         )
         let directory = appSupport.appendingPathComponent("Companera/Memory", isDirectory: true)
-        return LocalMemoryStore(directory: directory, fileManager: fileManager)
+        return LocalMemoryStore(directory: directory)
     }
 
     private let directory: URL
-    private let fileManager: FileManager
+    private let fileManager = FileManager.default
 
     /// `directory` is injectable for previews and isolated consumers; production should use `makeDefault`.
-    init(directory: URL, fileManager: FileManager = .default) {
+    init(directory: URL) {
         self.directory = directory
-        self.fileManager = fileManager
     }
 
     func snapshot() throws -> MemorySnapshot {

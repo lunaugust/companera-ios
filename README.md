@@ -4,14 +4,14 @@ Native SwiftUI rebuild of the Compañera personal companion app.
 
 ## Current state
 
-This repository contains the iOS app scaffold, a placeholder chat screen, and compiled but unconnected local memory and voice services. The on-device model is intentionally not included yet: first validate the proposed Core AI model on a supported iPhone and confirm its packaged size, load behavior, and Spanish/English response quality.
+The model feasibility gate passed on an iPhone 15 Pro. The native chat now streams local model replies and connects voice and the three allowlisted memory notes. Xcode 27 simulator and iPhone builds pass. On-device acceptance of the integrated app remains.
 
 The intended v1 is a personal app for iOS 27 or later, initially targeting iPhone 15 Pro or newer. Chat will run locally with a model bundled in the app. Voice will use iOS speech services, and memory will be kept on-device with explicit Markdown import/export.
 
 ## Open and run
 
 1. Use a Mac with Xcode 27 or later and an iPhone running iOS 27 or later.
-2. Open `Companera.xcodeproj` in Xcode.
+2. Open `CompaneraDevice.xcodeproj` in Xcode for the model-bearing iPhone app. `Companera.xcodeproj` is a simulator compilation target without the model package.
 3. Select the **Companera** app target and set your Apple development team under **Signing & Capabilities**.
 4. Select a supported iPhone or simulator and run the app.
 
@@ -19,15 +19,21 @@ The intended v1 is a personal app for iOS 27 or later, initially targeting iPhon
 
 `.github/workflows/ios-build.yml` compiles the app for the iOS Simulator on GitHub-hosted macOS with Xcode 27. The build does not require signing or an Apple Developer account. It runs on each push or pull request, or manually from the **Actions** tab.
 
-This checks compilation only. Testing model size, Core AI performance, and speech behavior still requires a supported physical iPhone.
+Both chat build workflows run the focused Swift package tests before compilation. Testing model size, Core AI performance, response relevance, and speech behavior still requires a supported physical iPhone.
 
-The current app surface is a UI scaffold. Its memory and speech services are compiled into the target but are not connected to the screen; there are no model assets or network backend.
+The iPhone workflow downloads the validated model export and packages an unsigned IPA. It has no network inference backend. Its model artifact is retained for seven days and must be re-exported after it expires.
+
+The [integrated app IPA](https://github.com/lunaugust/companera-ios/actions/runs/43060688274/artifacts/13874111392) is the T7 installation candidate. It expires on November 18, 2026. The first launch may take around 20 minutes while Core AI prepares the model; subsequent measured loads were about 5.3–5.6 seconds.
 
 ## Structure
 
 - `Companera/CompaneraApp.swift` — SwiftUI application entry point.
-- `Companera/Features/Chat/ChatView.swift` — placeholder native chat screen.
-- `Companera.xcodeproj` — iPhone app target and build settings.
+- `Companera/Features/Chat/ChatView.swift` — native chat screen.
+- `Companera/Features/Chat/ChatController.swift` — ephemeral chat state, voice, and approved memory context.
+- `Companera/Features/Chat/OnDeviceModelAdapter.swift` — Core AI model loading and streaming.
+- `CompaneraDevice.xcodeproj` — model-bearing iPhone app.
+- `CompaneraProbe.xcodeproj` — T0 diagnostic app.
+- `Companera.xcodeproj` — simulator compilation target.
 
 ## Model feasibility gate
 
@@ -38,3 +44,11 @@ The owner has installed the unsigned scaffold on an iPhone 15 Pro and confirmed 
 The first export succeeded: **916,580,279 bytes (0.854 GiB)**, under the 1 GiB resource target. The separate **Build model probe for iPhone** workflow downloads that validated artifact and packages a diagnostic unsigned IPA from `CompaneraProbe.xcodeproj`. Its screen reports load time, time to first generated text, and output tokens per second. The first probe build passed, with a built `.app` of about **904 MiB** and an unsigned IPA of about **753 MiB**.
 
 The [model probe IPA](https://github.com/lunaugust/companera-ios/actions/runs/43042864546/artifacts/13869283155) passed the device gate on the owner's iPhone 15 Pro. Screenshots show English and Spanish text replies in airplane mode at about 48 output tokens/s and 0.11–0.12 seconds to first generated text. Loading took 1,219.53 seconds on first launch and 5.29–5.55 seconds on subsequent loads. Peak process memory was 1,659 MiB. The owner judged bilingual quality good enough to continue. The first-launch delay needs a clear setup experience in v1. The model probe is for T0 only; it is not the final chat experience.
+
+## Reliability fixes and tests
+
+The November 11 device crash report identifies an actor-isolation assertion in the microphone audio-tap callback. The callback now originates outside the main actor; recording transitions and cleanup are serialized. Chat requests use typed instructions and completed user/assistant exchanges, with the latest question sent once. Context budgeting conservatively bounds Qwen byte-level BPE tokens using UTF-8 bytes and role overhead, reserving 512 of 4,096 tokens for output. This deliberately fits less text than an exact tokenizer would; questions are never silently truncated.
+
+Run `swift test` with Swift 6 on macOS or Linux. Twelve portable tests cover context budgeting, completed history, streaming message IDs, duplicate taps/sends, startup cancellation, typed fallback, and transcript accumulation. macOS also runs an AVFAudio callback regression test on a background queue. These tests use injected model and speech services without downloading or loading a model. CI still builds the real iPhone adapter and simulator app separately.
+
+See [device acceptance and crash diagnosis](docs/DEVICE-ACCEPTANCE.md) for the evidence and pending device checks. New CI artifacts include a commit-named unsigned IPA, matching symbols, and build metadata. The existing installation link and T7 acceptance status remain pending verification of the new candidate on the owner's iPhone.

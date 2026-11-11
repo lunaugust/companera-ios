@@ -32,13 +32,14 @@ Workstreams for the native iOS rebuild. Tasks marked **blocked** depend on a Mac
 
 ## Phase 2 — Model and chat (after T0)
 
-- [ ] **T5 — Add the Core AI model adapter** (blocked by T0)
+- [x] **T5 — Add the Core AI model adapter**
   - Bundle the validated model resources and required attribution/license notices.
   - Expose streaming response generation through an app-owned model interface; keep model loading and errors out of SwiftUI.
-  - A temporary model probe view in a separate Xcode project uses Apple's runtime only for T0 measurements; it is not the final app-owned adapter.
-- [ ] **T6 — Connect the native chat experience** (depends on T3, T4, T5)
+  - Status: the app-owned adapter streams responses from the validated bundled export. The Xcode 27 iPhone build and unsigned IPA packaging pass. The separate T0 probe remains available for diagnostics.
+- [x] **T6 — Connect the native chat experience**
   - Replace the placeholder screen with a fresh native design for streaming bilingual chat, voice controls, model status, and editable memory approval cards.
   - Keep chat session state in memory only; include approved local notes as model context.
+  - Status: native chat, bilingual prompts, speech controls, local model status, memory approval, and confirmed Markdown import/export are connected. Xcode 27 simulator and iPhone builds pass. Device behavior remains to be checked in T7.
 
 ## Phase 3 — Device acceptance (after T3–T6)
 

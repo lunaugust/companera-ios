@@ -63,6 +63,7 @@ struct MarkdownExportPreview: Sendable {
 
 /// Import/export helpers for exactly the three legacy Obsidian notes.
 /// Import and export are preview operations until the matching commit method is called.
+@MainActor
 struct MarkdownNotesService {
     private let fileManager: FileManager
     private let maximumNoteBytes = 2 * 1024 * 1024

@@ -1,0 +1,48 @@
+# Microphone crash diagnosis and device acceptance
+
+## Evidence received November 11, 2026
+
+Owner-provided report: `Companera-2026-11-11-140339.ips` (kept outside the repository; contains device identifiers).
+
+- Device OS: iPhone OS 27.2 (24B119).
+- Crash time: 14:03:38 -0300.
+- App binary UUID: `00fe23a2-5a63-3024-bc79-44a2d238aeb5`.
+- Build commit: not encoded in this report; must be correlated with the installed IPA. Version/build fields are empty.
+- Termination: EXC_BREAKPOINT / SIGTRAP, SIGNAL namespace, code 5.
+- Faulting queue: `RealtimeMessenger.mServiceQueue`.
+- Symbolicated stack: `_dispatch_assert_queue_fail` → `dispatch_assert_queue` → `_swift_task_checkIsolatedSwift` → `swift_task_isCurrentExecutorWithFlagsImpl` → `partial apply for closure #2 in SpeechRecognitionSession.start()` → audio callback thunk → `AVAudioNodeTap::TapMessage::RealtimeMessenger_Perform()`.
+- Last proven stage: microphone capture reached audio-tap delivery. The original build had no startup-stage instrumentation.
+
+This identifies a Swift actor-isolation assertion in the audio-tap closure created inside a main-actor method. The callback must be created in a nonisolated scope, since AVFAudio invokes it on its service queue. Permission and memory terminations are not the cause shown by this report. Keep the bundled model loaded; there is no evidence here justifying memory-driven unloading.
+
+The implementation now creates the tap and permission callbacks outside the main actor, keeps converter access behind a lock, and delivers errors/UI changes through the main actor. Repeated taps are gated by idle/preparing/recording/stopping states. All session endings share an idempotent cleanup operation, and concurrent callers wait for its completion.
+
+## Build identification and diagnostics
+
+The iPhone CI artifact includes a commit-named unsigned IPA, build-info.txt, and a matching dSYM archive. The built Info.plist includes CompaneraBuildCommit and a CI build number. Microphone logs use subsystem `app.companera.ios`, category `Microphone`, and record startup/cleanup stages with the commit and OS version; no speech or chat content is logged.
+
+For another failure, note its time and export the matching Companera or JetsamEvent `.ips` report from Settings → Privacy & Security → Analytics & Improvements → Analytics Data. Include the IPA/build identifier. With a connected Mac, use Console to capture the Microphone category for the last stage. Symbolicate unresolved application frames using the dSYM whose UUID matches the report.
+
+## Acceptance matrix (pending physical iPhone)
+
+Record the tested commit, iPhone model, OS build, asset state, result, and any report for each row. Compilation and mocked service tests do not establish speech quality or device acceptance.
+
+| Scenario | Required result | Status |
+| --- | --- | --- |
+| Deny microphone permission | Clear error; typing and Send still work | Pending |
+| Missing speech assets, choose typing | Installation offer; no crash; typing works | Pending |
+| Install speech assets | Progress; usable transcription | Pending |
+| Airplane mode after installation | Local chat and transcription work | Pending |
+| Ten consecutive start/stop cycles | No termination or stuck state; usable transcript each time | Pending |
+| Rapid duplicate mic taps during startup/stop | Single session; no assertion | Pending |
+| Interrupt recording (e.g. incoming call/audio interruption) | Cleanup; editable captured text; subsequent recording works | Pending |
+| Background during startup and recording | Cleanup; subsequent recording works | Pending |
+| Multiple finalized speech segments and a changing partial | Final segments retained; only current partial replaced | Pending |
+| Dictation stop | Draft remains editable; no automatic send | Pending |
+| Spanish: Hola → Necesito consejos | Second reply addresses advice, with a relevant clarifying question if needed | Pending |
+| English greetings/advice/facts/topic change/follow-up | Relevant latest-message reply, coherent history | Pending |
+| Spanish greetings/advice/facts/topic change/follow-up | Relevant reply using requested language | Pending |
+| Long question that fits; oversized question | No 500-character cut; oversized input retained with split-message guidance | Pending |
+| Memory notes and fresh app session | Approved notes respected; chat remains ephemeral | Pending |
+
+Do not mark T7 complete or replace the accepted installation link until the owner reports device acceptance. New artifacts are test candidates only.

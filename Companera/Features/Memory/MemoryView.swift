@@ -34,9 +34,11 @@ struct MemoryView: View {
                         }
                     }
                 }
-                Section("Markdown") {
+                Section {
                     Button("Importar tres notas…") { importing = true }
                     Button("Exportar a una carpeta…") { exporting = true }
+                } header: {
+                    Text("Markdown")
                 } footer: {
                     Text("Solo Perfil.md, Intereses.md y Objetivos.md. Revisá cada cambio antes de confirmarlo.")
                 }

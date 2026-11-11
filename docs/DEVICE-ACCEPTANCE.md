@@ -44,5 +44,11 @@ Record the tested commit, iPhone model, OS build, asset state, result, and any r
 | Spanish greetings/advice/facts/topic change/follow-up | Relevant reply using requested language | Pending |
 | Long question that fits; oversized question | No 500-character cut; oversized input retained with split-message guidance | Pending |
 | Memory notes and fresh app session | Approved notes respected; chat remains ephemeral | Pending |
+| Hands-free, ten consecutive turns in Spanish and English | One send per turn, relevant reply, speech completion returns to listening; no self-transcription | Pending |
+| Long pauses, corrections and empty input | Natural pauses do not split a turn unexpectedly; silence does not submit | Pending |
+| Mute, unmute and interrupt during playback | Capture pauses, reply may finish, interruption stops playback and returns to listening | Pending |
+| End or background during preparation, capture, generation and playback | Services stop, no stale send or recording after exit; explicit resume on return | Pending |
+| Qwen3.5 diagnostic and model comparison | Template check, offline bilingual follow-ups, load, latency, throughput, peak memory and thermal behavior measured | Pending |
+| Small screen, accessibility text, VoiceOver, appearance and Reduce Motion | Chat, memory and voice controls remain usable in light and dark modes | Pending |
 
 Do not mark T7 complete or replace the accepted installation link until the owner reports device acceptance. New artifacts are test candidates only.

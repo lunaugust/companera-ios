@@ -7,6 +7,16 @@ import FoundationModels
 enum LocalModelError: LocalizedError {
     case unavailable, missingResources, questionTooLong, emptyResponse
 
+    func description(for language: ConversationLanguage) -> String {
+        guard language == .english else { return errorDescription ?? "Error del modelo local." }
+        switch self {
+        case .unavailable: return "The local model is only available in the app installed on iPhone."
+        case .missingResources: return "The model resources were not found in the app."
+        case .questionTooLong: return "This message is too long for the local model. Split it into shorter messages."
+        case .emptyResponse: return "The model did not produce a reply. Try rephrasing your message."
+        }
+    }
+
     var errorDescription: String? {
         switch self {
         case .unavailable: "El modelo local solo está disponible en la app instalada en el iPhone."

@@ -431,11 +431,13 @@ private struct SystemTapInvocation: @unchecked Sendable {
     session.continuation.yield(.transcript(text: "Hello", isFinal: true))
     while voice.transcript != "Hello" { await Task.yield() }
     #expect(submitted.isEmpty)
+    #expect(voice.recoverableTranscript == "Hello")
     voice.finishTurn()
     voice.finishTurn()
     while voice.state != .speaking { await Task.yield() }
     #expect(session.finishes == 1)
     #expect(submitted == ["Hello"])
+    #expect(voice.recoverableTranscript.isEmpty)
     #expect(output.spoken == ["Reply"])
     output.finish()
     while input.sessions.count < 2 || voice.state != .listening { await Task.yield() }

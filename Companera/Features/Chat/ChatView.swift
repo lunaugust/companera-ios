@@ -33,7 +33,10 @@ struct ChatView: View {
     private var effectiveScheme: ColorScheme { ChatAppearance(rawValue: appearance)?.scheme ?? colorScheme }
     private var canvas: Color { effectiveScheme == .dark ? Color(red: 0.063, green: 0.075, blue: 0.067) : Color(red: 0.96, green: 0.97, blue: 0.95) }
     private var surface: Color { effectiveScheme == .dark ? Color(red: 0.125, green: 0.149, blue: 0.133) : .white }
-    private let accent = Color(red: 0.55, green: 0.72, blue: 0.60)
+    private var accent: Color {
+        effectiveScheme == .dark ? Color(red: 0.66, green: 0.81, blue: 0.70) : Color(red: 0.20, green: 0.38, blue: 0.27)
+    }
+    private var accentForeground: Color { effectiveScheme == .dark ? .black : .white }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -80,8 +83,8 @@ struct ChatView: View {
         .fullScreenCover(isPresented: $showingVoice, onDismiss: { voice?.end(); voice = nil }) {
             if let voice {
                 VoiceConversationView(voice: voice, language: chat.language) {
-                    let recovered = voice.transcript.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if voice.state == .failed && !recovered.isEmpty {
+                    let recovered = voice.recoverableTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if !recovered.isEmpty {
                         chat.draft = [chat.draft, recovered].filter { !$0.isEmpty }.joined(separator: " ")
                     }
                     voice.end()
@@ -168,24 +171,33 @@ struct ChatView: View {
     private func messageView(_ message: ChatMessage) -> some View {
         HStack(alignment: .top) {
             if message.role == .user { Spacer(minLength: 40) }
-            Text(LocalizedStringKey(message.text.isEmpty ? "…" : message.text))
-                .font(.body).lineSpacing(5).textSelection(.enabled)
-                .padding(message.role == .user ? 14 : 0)
-                .background(message.role == .user ? surface : .clear, in: RoundedRectangle(cornerRadius: 18))
-                .contextMenu {
-                    Button(es ? "Copiar" : "Copy", systemImage: "doc.on.doc") {
-                        UIPasteboard.general.string = message.text
-                    }
-                    if message.role == .assistant && message.isComplete {
-                        Button(es ? "Leer en voz alta" : "Read aloud", systemImage: "speaker.wave.2") {
-                            chat.readAloud(message.text)
-                        }
-                        Button(es ? "Proponer como recuerdo" : "Propose memory", systemImage: "book.badge.plus") {
-                            chat.memoryDraft = message.text; showingMemory = true
-                        }
-                    }
+            VStack(alignment: .leading, spacing: 0) {
+                Text(LocalizedStringKey(message.text.isEmpty ? "…" : message.text))
+                    .font(.body).lineSpacing(5).textSelection(.enabled)
+                    .padding(message.role == .user ? 14 : 0)
+                    .background(message.role == .user ? surface : .clear, in: RoundedRectangle(cornerRadius: 18))
+                    .contextMenu { messageActions(message) }
+                if message.role == .assistant && message.isComplete {
+                    Menu { messageActions(message) } label: {
+                        Image(systemName: "ellipsis").frame(width: 44, height: 44).foregroundStyle(.secondary)
+                    }.accessibilityLabel(es ? "Acciones del mensaje" : "Message actions")
                 }
+            }
             if message.role == .assistant { Spacer(minLength: 0) }
+        }
+    }
+
+    @ViewBuilder private func messageActions(_ message: ChatMessage) -> some View {
+        Button(es ? "Copiar" : "Copy", systemImage: "doc.on.doc") {
+            UIPasteboard.general.string = message.text
+        }
+        if message.role == .assistant && message.isComplete {
+            Button(es ? "Leer en voz alta" : "Read aloud", systemImage: "speaker.wave.2") {
+                chat.readAloud(message.text)
+            }
+            Button(es ? "Proponer como recuerdo" : "Propose memory", systemImage: "book.badge.plus") {
+                chat.memoryDraft = message.text; showingMemory = true
+            }
         }
     }
 
@@ -207,13 +219,13 @@ struct ChatView: View {
             TextField(es ? "Escribí un mensaje…" : "Write a message…", text: $chat.draft, axis: .vertical)
                 .lineLimit(1...5).padding(.vertical, 12).accessibilityLabel(es ? "Mensaje" : "Message")
             if chat.isGenerating {
-                Button { chat.stopGeneration() } label: { Image(systemName: "stop.fill").frame(width: 44, height: 44).background(accent, in: Circle()).foregroundStyle(.black) }
+                Button { chat.stopGeneration() } label: { Image(systemName: "stop.fill").frame(width: 44, height: 44).background(accent, in: Circle()).foregroundStyle(accentForeground) }
                     .accessibilityLabel(es ? "Detener respuesta" : "Stop response")
             } else if !chat.draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Button { Task { await chat.send() } } label: { Image(systemName: "arrow.up").frame(width: 44, height: 44).background(accent, in: Circle()).foregroundStyle(.black) }
+                Button { Task { await chat.send() } } label: { Image(systemName: "arrow.up").frame(width: 44, height: 44).background(accent, in: Circle()).foregroundStyle(accentForeground) }
                     .disabled(!chat.canSend || !chat.isModelReady).accessibilityLabel(es ? "Enviar mensaje" : "Send message")
             } else {
-                Button { openVoice() } label: { Image(systemName: "waveform").frame(width: 44, height: 44).background(accent, in: Circle()).foregroundStyle(.black) }
+                Button { openVoice() } label: { Image(systemName: "waveform").frame(width: 44, height: 44).background(accent, in: Circle()).foregroundStyle(accentForeground) }
                     .disabled(!chat.isModelReady || !chat.canSend).accessibilityLabel(es ? "Conversación por voz" : "Voice conversation")
             }
         }
@@ -253,25 +265,24 @@ private struct VoiceConversationView: View {
                     Image(systemName: showTranscript ? "text.bubble.fill" : "text.bubble").frame(width: 44, height: 44)
                 }.accessibilityLabel(es ? "Mostrar u ocultar transcripción" : "Show or hide transcript")
             }.padding(.horizontal, 20)
-            Spacer()
-            ZStack {
-                Circle().fill(sage.opacity(0.10)).frame(width: 230, height: 230).blur(radius: 28)
-                Circle().fill(sage.opacity(0.18)).frame(width: 150, height: 150).blur(radius: 18)
-                Circle().fill(sage).frame(width: 32, height: 32).blur(radius: 3)
-            }.scaleEffect(reduceMotion ? 1 : 1 + CGFloat(min(voice.level, 0.3)))
-                .accessibilityHidden(true)
-            Text(label).font(.title2.weight(.medium)).accessibilityAddTraits(.isHeader)
-            if showTranscript && !voice.transcript.isEmpty {
-                ScrollView { Text(voice.transcript).multilineTextAlignment(.center).textSelection(.enabled) }
-                    .frame(maxHeight: 120).padding(.horizontal, 30)
+            ScrollView {
+                VStack(spacing: 24) {
+                    ZStack {
+                        Circle().fill(sage.opacity(0.10)).frame(width: 230, height: 230).blur(radius: 28)
+                        Circle().fill(sage.opacity(0.18)).frame(width: 150, height: 150).blur(radius: 18)
+                        Circle().fill(sage).frame(width: 32, height: 32).blur(radius: 3)
+                    }.scaleEffect(reduceMotion ? 1 : 1 + CGFloat(min(voice.level, 0.3)))
+                        .accessibilityHidden(true)
+                    Text(label).font(.title2.weight(.medium)).multilineTextAlignment(.center).accessibilityAddTraits(.isHeader)
+                    if showTranscript && !voice.transcript.isEmpty {
+                        Text(voice.transcript).multilineTextAlignment(.center).textSelection(.enabled)
+                    }
+                    if let error = voice.errorMessage {
+                        Text(error).font(.callout).multilineTextAlignment(.center)
+                    }
+                    if let progress = voice.assetProgress, progress < 1 { ProgressView(value: progress) }
+                }.frame(maxWidth: .infinity).padding(.horizontal, 30).padding(.vertical, 20)
             }
-            if let error = voice.errorMessage {
-                Text(error).font(.callout).multilineTextAlignment(.center).padding(.horizontal, 24)
-            }
-            if let progress = voice.assetProgress, progress < 1 {
-                ProgressView(value: progress).padding(.horizontal, 50)
-            }
-            Spacer()
             if voice.state == .listening {
                 Button(es ? "Terminar de hablar" : "Finish speaking") { voice.finishTurn() }.buttonStyle(.bordered)
             } else if voice.state == .speaking {
@@ -279,22 +290,33 @@ private struct VoiceConversationView: View {
             } else if voice.state == .interrupted {
                 Button(es ? "Reanudar" : "Resume") { voice.resume() }.buttonStyle(.bordered)
             } else if voice.state == .failed {
-                Button(es ? "Reintentar e instalar recursos" : "Retry and install assets") { voice.start(installMissingAssets: true) }.buttonStyle(.bordered)
+                VStack {
+                    Button(es ? "Reintentar" : "Retry") { voice.start() }
+                    Button(es ? "Instalar recursos de voz" : "Install speech assets") { voice.start(installMissingAssets: true) }
+                }.buttonStyle(.bordered)
             }
-            HStack(spacing: 32) {
-                Button { voice.setMuted(!voice.muted) } label: {
-                    Label(voice.muted ? (es ? "Activar" : "Unmute") : (es ? "Pausar" : "Mute"), systemImage: voice.muted ? "mic.slash.fill" : "mic.fill")
-                        .frame(minWidth: 110, minHeight: 48)
-                }.buttonStyle(.bordered).disabled(voice.state == .ended || voice.state == .failed)
-                Button(role: .destructive, action: end) {
-                    Label(es ? "Terminar" : "End", systemImage: "xmark").frame(minWidth: 110, minHeight: 48)
-                }.buttonStyle(.borderedProminent)
-            }.padding(.bottom, 24)
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 32) { muteButton; endButton }
+                VStack(spacing: 8) { muteButton; endButton }
+            }.padding(.horizontal, 20).padding(.bottom, 24)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(red: 0.063, green: 0.075, blue: 0.067).ignoresSafeArea())
         .foregroundStyle(.white).tint(sage).preferredColorScheme(.dark)
         .onDisappear { voice.end() }
+    }
+
+    private var muteButton: some View {
+        Button { voice.setMuted(!voice.muted) } label: {
+            Label(voice.muted ? (es ? "Activar" : "Unmute") : (es ? "Pausar" : "Mute"), systemImage: voice.muted ? "mic.slash.fill" : "mic.fill")
+                .frame(minWidth: 110, minHeight: 48)
+        }.buttonStyle(.bordered).disabled(voice.state == .ended || voice.state == .failed)
+    }
+
+    private var endButton: some View {
+        Button(role: .destructive, action: end) {
+            Label(es ? "Terminar" : "End", systemImage: "xmark").frame(minWidth: 110, minHeight: 48)
+        }.buttonStyle(.borderedProminent)
     }
 }
 

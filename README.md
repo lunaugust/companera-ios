@@ -4,7 +4,7 @@ Native SwiftUI rebuild of the Compañera personal companion app.
 
 ## Current state
 
-The model feasibility gate passed on an iPhone 15 Pro. The native chat now streams local model replies and connects voice and the three allowlisted memory notes. Xcode 27 simulator and iPhone builds pass. On-device acceptance of the integrated app remains.
+The Qwen2.5 model feasibility gate passed on an iPhone 15 Pro. The refreshed chat includes an initial hands-free voice loop and three allowlisted memory notes. Xcode 27 simulator and iPhone builds pass; on-device acceptance of the refreshed app remains pending. Qwen3.5 2B is an experimental target and has not passed its size, prompt, or device gates.
 
 The intended v1 is a personal app for iOS 27 or later, initially targeting iPhone 15 Pro or newer. Chat will run locally with a model bundled in the app. Voice will use iOS speech services, and memory will be kept on-device with explicit Markdown import/export.
 
@@ -23,7 +23,7 @@ Both chat build workflows run the focused Swift package tests before compilation
 
 The iPhone workflow downloads the validated model export and packages an unsigned IPA. It has no network inference backend. Its model artifact is retained for seven days and must be re-exported after it expires.
 
-The [integrated app IPA](https://github.com/lunaugust/companera-ios/actions/runs/43060688274/artifacts/13874111392) is the T7 installation candidate. It expires on November 18, 2026. The first launch may take around 20 minutes while Core AI prepares the model; subsequent measured loads were about 5.3–5.6 seconds.
+The [earlier integrated app IPA](https://github.com/lunaugust/companera-ios/actions/runs/43060688274/artifacts/13874111392) is the original T7 installation candidate. The [refreshed Qwen2.5 candidate](https://github.com/lunaugust/companera-ios/actions/runs/43104025934/artifacts/13893087967) and [Qwen3.5 diagnostic](https://github.com/lunaugust/companera-ios/actions/runs/43103890714/artifacts/13893416399) are preliminary, unaccepted builds installed by the owner with iLoader. The Qwen3.5 diagnostic is oversized and separate from the app. It expires on November 18, 2026. The first launch may take around 20 minutes while Core AI prepares the model; subsequent measured loads were about 5.3–5.6 seconds.
 
 ## Structure
 
@@ -32,7 +32,8 @@ The [integrated app IPA](https://github.com/lunaugust/companera-ios/actions/runs
 - `Companera/Features/Chat/ChatController.swift` — ephemeral chat state, voice, and approved memory context.
 - `Companera/Features/Chat/OnDeviceModelAdapter.swift` — Core AI model loading and streaming.
 - `CompaneraDevice.xcodeproj` — model-bearing iPhone app.
-- `CompaneraProbe.xcodeproj` — T0 diagnostic app.
+- `CompaneraProbe.xcodeproj` — T0 Qwen2.5 diagnostic app.
+- `CompaneraQwen35Probe.xcodeproj` — separate experimental Qwen3.5 diagnostic app; see [probe evidence](docs/QWEN35-PROBE.md).
 - `Companera.xcodeproj` — simulator compilation target.
 
 ## Model feasibility gate
@@ -49,6 +50,6 @@ The [model probe IPA](https://github.com/lunaugust/companera-ios/actions/runs/43
 
 The November 11 device crash report identifies an actor-isolation assertion in the microphone audio-tap callback. The callback now originates outside the main actor; recording transitions and cleanup are serialized. Chat requests use typed instructions and completed user/assistant exchanges, with the latest question sent once. Context budgeting conservatively bounds Qwen byte-level BPE tokens using UTF-8 bytes and role overhead, reserving 512 of 4,096 tokens for output. This deliberately fits less text than an exact tokenizer would; questions are never silently truncated.
 
-Run `swift test` with Swift 6 on macOS or Linux. Twelve portable tests cover context budgeting, completed history, streaming message IDs, duplicate taps/sends, startup cancellation, typed fallback, and transcript accumulation. macOS also runs an AVFAudio callback regression test on a background queue. These tests use injected model and speech services without downloading or loading a model. CI still builds the real iPhone adapter and simulator app separately.
+Run `swift test` with Swift 6 on macOS or Linux. Portable tests cover context budgeting, completed history, streaming message IDs, microphone cleanup, and voice session transitions including stale callbacks, mute, interruption and cancellation. macOS also runs an AVFAudio callback regression test on a background queue. These tests use injected model and speech services without downloading or loading a model. CI still builds the real iPhone adapter and simulator app separately.
 
 See [device acceptance and crash diagnosis](docs/DEVICE-ACCEPTANCE.md) for the evidence and pending device checks. New CI artifacts include a commit-named unsigned IPA, matching symbols, and build metadata. The existing installation link and T7 acceptance status remain pending verification of the new candidate on the owner's iPhone.

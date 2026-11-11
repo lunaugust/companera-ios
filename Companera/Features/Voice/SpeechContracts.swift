@@ -288,6 +288,7 @@ final class VoiceConversationCoordinator {
     var state: VoiceConversationMachine.State { machine.state }
     var transcript: String { machine.transcript }
     var muted: Bool { machine.muted }
+    var recoverableTranscript: String { transcriptSubmitted ? "" : machine.transcript }
 
     private let input: any SpeechInput
     private let output: any VoiceSpeechOutput
@@ -302,6 +303,7 @@ final class VoiceConversationCoordinator {
     private var generationCleanup: Task<Void, Never>?
     private var detector = VoiceTurnDetector()
     private var installAssets = false
+    private var transcriptSubmitted = false
 
     init(input: any SpeechInput, output: any VoiceSpeechOutput, language: SpeechInputLanguage,
          generate: @escaping @MainActor (String) async -> String?,
@@ -342,16 +344,22 @@ final class VoiceConversationCoordinator {
     private func apply(_ effects: [VoiceConversationMachine.Effect]) {
         for effect in effects {
             switch effect {
-            case .startCapture(let id): startCapture(id)
+            case .startCapture(let id):
+                transcriptSubmitted = false
+                startCapture(id)
             case .finishCapture(let id): finishCapture(id)
             case .cancelCapture: cancelCapture()
             case .generate(let text, let id):
+                transcriptSubmitted = true
                 generation = Task { [weak self] in
                     guard let self else { return }
                     let reply = await self.generate(text)
                     guard self.machine.operationID == id else { return }
                     if let reply { self.apply(self.machine.generated(reply, operation: id)) }
-                    else { self.fail(id, message: self.message("No se pudo generar una respuesta.", "Couldn't generate a reply.")) }
+                    else {
+                        self.transcriptSubmitted = false
+                        self.fail(id, message: self.message("No se pudo generar una respuesta.", "Couldn't generate a reply."))
+                    }
                 }
             case .cancelGeneration:
                 let pending = generation

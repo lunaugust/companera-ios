@@ -59,6 +59,12 @@ final class ChatController {
     private var recording: (any SpeechSession)?
     private var recordingTask: Task<Void, Never>?
 
+    private func describe(_ error: Error) -> String {
+        if let modelError = error as? LocalModelError { return modelError.description(for: language) }
+        if let speechError = error as? SpeechServiceError { return speechError.description(for: language.speechLanguage) }
+        return error.localizedDescription
+    }
+
     func start() async {
         isModelLoading = true
         status = "Preparando modelo local…"
@@ -66,14 +72,14 @@ final class ChatController {
         do {
             memoryStore = try LocalMemoryStore.makeDefault()
             try await refreshMemory()
-        } catch { errorMessage = error.localizedDescription }
+        } catch { errorMessage = describe(error) }
         do {
             try await model.load()
             status = "Modelo local listo"
             isModelReady = true
         } catch {
             status = "No se pudo cargar el modelo"
-            errorMessage = error.localizedDescription
+            errorMessage = describe(error)
         }
     }
 
@@ -81,7 +87,7 @@ final class ChatController {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty, canSend else { return }
         do { _ = try makeRequest(latestMessage: text).budgeted() }
-        catch { errorMessage = error.localizedDescription; return }
+        catch { errorMessage = describe(error); return }
         draft = ""
         await submit(text, readReply: speakReplies)
     }
@@ -91,7 +97,7 @@ final class ChatController {
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, canSend else { return nil }
         let request: ChatRequest
         do { request = try makeRequest(latestMessage: text).budgeted() }
-        catch { errorMessage = error.localizedDescription; return nil }
+        catch { errorMessage = describe(error); return nil }
         let replyLanguage = language
         messages.append(ChatMessage(role: .user, text: text, isComplete: true))
         let answer = ChatMessage(role: .assistant, text: "")
@@ -126,14 +132,14 @@ final class ChatController {
             completedHistory.append(CompletedExchange(user: text, assistant: result))
             status = "Modelo local listo"
             if readReply && !speech.speakReply(result, languageCode: replyLanguage.speechLanguage.rawValue) {
-                errorMessage = "No hay una voz instalada para este idioma."
+                errorMessage = language == .spanish ? "No hay una voz instalada para este idioma." : "No voice is installed for this language."
             }
             return result
         } catch {
             guard generationID == id else { return nil }
-            updateMessage(answer.id, text: "No pude responder ahora. Probá de nuevo.")
+            updateMessage(answer.id, text: language == .spanish ? "No pude responder ahora. Probá de nuevo." : "I couldn't reply just now. Please try again.")
             status = "Error del modelo local"
-            errorMessage = error.localizedDescription
+            errorMessage = describe(error)
             return nil
         }
     }
@@ -232,7 +238,7 @@ final class ChatController {
                         }
                     }
                 } catch {
-                    if self?.recordingID == id { self?.errorMessage = error.localizedDescription }
+                    if self?.recordingID == id { self?.errorMessage = self?.describe(error) }
                 }
                 await session.cancel()
                 guard self?.recordingID == id else { return }
@@ -284,7 +290,7 @@ final class ChatController {
             try await memoryStore.approveAndAdd(MemoryProposal(note: selectedMemoryNote, content: memoryDraft))
             memoryDraft = ""
             try await refreshMemory()
-        } catch { errorMessage = error.localizedDescription }
+        } catch { errorMessage = describe(error) }
     }
 
     var store: LocalMemoryStore? { memoryStore }

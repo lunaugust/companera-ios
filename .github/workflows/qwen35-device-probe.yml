@@ -1,0 +1,68 @@
+name: Build Qwen3.5 diagnostic for iPhone
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/qwen35-device-probe.yml
+      - Companera/Qwen35ProbeApp.swift
+      - CompaneraQwen35Probe.xcodeproj/**
+      - scripts/qwen35_candidate.py
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: xcode-27
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v6
+      - name: Download and verify the pinned diagnostic candidate
+        run: |
+          mkdir -p Companera/Qwen35Resources/Qwen35Candidate
+          python3 scripts/qwen35_candidate.py --download Companera/Qwen35Resources/Qwen35Candidate > "$RUNNER_TEMP/qwen35-report.json" || true
+          python3 - "$RUNNER_TEMP/qwen35-report.json" <<'PY'
+          import json, sys
+          report = json.load(open(sys.argv[1]))
+          print(json.dumps(report, indent=2))
+          if not report['fully_verified'] or report['errors']:
+              raise SystemExit('Pinned snapshot did not pass file verification')
+          # This is an explicitly oversized diagnostic, never a release artifact.
+          if report['size_gate_passed']:
+              raise SystemExit('Candidate metadata changed; investigate before probing')
+          PY
+      - name: Install and checksum the official non-thinking template
+        run: |
+          curl -fLsS 'https://huggingface.co/Qwen/Qwen3.5-2B/resolve/15852e8c16360a2fea060d615a32b45270f8a8fc/chat_template.jinja' -o "$RUNNER_TEMP/qwen35-official-template.jinja"
+          echo '273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80  '"$RUNNER_TEMP/qwen35-official-template.jinja" | shasum -a 256 -c -
+          cp "$RUNNER_TEMP/qwen35-official-template.jinja" Companera/Qwen35Resources/Qwen35Candidate/chat_template.jinja
+          curl -fLsS 'https://huggingface.co/Qwen/Qwen3.5-2B/resolve/15852e8c16360a2fea060d615a32b45270f8a8fc/LICENSE' -o Companera/Qwen35Resources/Qwen-LICENSE.txt
+          curl -fLsS 'https://raw.githubusercontent.com/ml-explore/mlx-swift-lm/3b339ad6e3b3f44c8121ecff5131c7fd55e075e6/LICENSE' -o Companera/Qwen35Resources/MLX-LM-LICENSE.txt
+      - name: Build diagnostic iPhone app
+        run: |
+          xcodebuild -project CompaneraQwen35Probe.xcodeproj -scheme Companera \
+            -destination 'generic/platform=iOS' -skipMacroValidation -derivedDataPath "$RUNNER_TEMP/Qwen35DerivedData" \
+            CODE_SIGNING_ALLOWED=NO build
+      - name: Measure and package diagnostic IPA
+        run: |
+          app="$RUNNER_TEMP/Qwen35DerivedData/Build/Products/Debug-iphoneos/Companera.app"
+          du -sk Companera/Qwen35Resources "$app" | tee "$RUNNER_TEMP/qwen35-sizes.txt"
+          mkdir -p "$RUNNER_TEMP/qwen35-ipa/Payload"
+          ditto "$app" "$RUNNER_TEMP/qwen35-ipa/Payload/Companera.app"
+          cd "$RUNNER_TEMP/qwen35-ipa"
+          zip -qry "$RUNNER_TEMP/Qwen35-diagnostic-${GITHUB_SHA}-unsigned.ipa" Payload
+          du -sk "$RUNNER_TEMP/Qwen35-diagnostic-${GITHUB_SHA}-unsigned.ipa" >> "$RUNNER_TEMP/qwen35-sizes.txt"
+          find "$RUNNER_TEMP/Qwen35DerivedData" -name Package.resolved -print -exec cp {} "$RUNNER_TEMP/qwen35-Package.resolved" \; -quit
+      - name: Upload diagnostic evidence and IPA
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Qwen35-diagnostic-${{ github.sha }}
+          if-no-files-found: warn
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/Qwen35-diagnostic-${{ github.sha }}-unsigned.ipa
+            ${{ runner.temp }}/qwen35-report.json
+            ${{ runner.temp }}/qwen35-sizes.txt
+            ${{ runner.temp }}/qwen35-Package.resolved

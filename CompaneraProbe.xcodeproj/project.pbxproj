@@ -156,12 +156,6 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000001 /* CompaneraApp.swift in Sources */,
-				A10000000000000000000002 /* ChatView.swift in Sources */,
-				A10000000000000000000003 /* MemoryStore.swift in Sources */,
-				A10000000000000000000004 /* MarkdownNotesService.swift in Sources */,
-				A10000000000000000000005 /* SpeechRecognitionService.swift in Sources */,
-				A1000000000000000000000D /* SpeechContracts.swift in Sources */,
-				A10000000000000000000006 /* SpeechSynthesisService.swift in Sources */,
 				A10000000000000000000007 /* ModelProbeView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

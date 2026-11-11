@@ -104,6 +104,7 @@ public final class SpeechRecognitionSession: SpeechSession {
     private var tapInstalled = false
     private var activatedAudioSession = false
     private var interruptionObserver: NSObjectProtocol?
+    private var routeObserver: NSObjectProtocol?
 
     fileprivate func start() async throws -> SpeechRecognitionSession {
         do {
@@ -113,6 +114,7 @@ public final class SpeechRecognitionSession: SpeechSession {
             try audioSession.setActive(true)
             activatedAudioSession = true
             interruptionObserver = Self.observeInterruptions(self)
+            routeObserver = Self.observeRouteLoss(self)
             SpeechDiagnostics.stage("audio-session-active")
 
             guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]),
@@ -195,6 +197,15 @@ public final class SpeechRecognitionSession: SpeechSession {
         }
     }
 
+    nonisolated private static func observeRouteLoss(_ session: SpeechRecognitionSession) -> NSObjectProtocol {
+        NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification,
+                                               object: nil, queue: nil) { [weak session] notification in
+            guard let raw = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+                  raw == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
+            Task { @MainActor in await session?.cancel() }
+        }
+    }
+
     public func finish() async { await close(finalize: true) }
     public func cancel() async { await close(finalize: false) }
 
@@ -235,6 +246,8 @@ public final class SpeechRecognitionSession: SpeechSession {
         else { updateContinuation.finish() }
         if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) }
         interruptionObserver = nil
+        if let routeObserver { NotificationCenter.default.removeObserver(routeObserver) }
+        routeObserver = nil
         if activatedAudioSession {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }

@@ -241,7 +241,9 @@ final class ChatController {
             guard recordingID == id else { return }
             if let error = error as? SpeechServiceError, case .speechAssetsNotInstalled = error {
                 needsSpeechAssets = true
-            } else if !(error is CancellationError) { errorMessage = error.localizedDescription }
+            } else if !(error is CancellationError) {
+                errorMessage = (error as? SpeechServiceError)?.description(for: language.speechLanguage) ?? error.localizedDescription
+            }
             startupTask = nil
             recordingID = nil
             recordingState = .idle

@@ -12,6 +12,20 @@ public enum SpeechServiceError: LocalizedError, Sendable {
     case audioInputUnavailable
     case audioSetupFailed(String)
 
+    func description(for language: SpeechInputLanguage) -> String {
+        if language == .englishUnitedStates {
+            switch self {
+            case .microphonePermissionDenied: return "Microphone access is needed. You can also type your message."
+            case .speechUnavailable: return "Speech recognition is unavailable on this device."
+            case .unsupportedLocale(let locale): return "Speech recognition is unavailable for \(locale)."
+            case .speechAssetsNotInstalled(let locale): return "Speech assets for \(locale) are missing. Connect to the internet to install them, or type instead."
+            case .audioInputUnavailable: return "No audio input is available."
+            case .audioSetupFailed(let reason): return "Couldn't start the microphone: \(reason)"
+            }
+        }
+        return errorDescription ?? "Error de voz"
+    }
+
     public var errorDescription: String? {
         switch self {
         case .microphonePermissionDenied:
@@ -64,6 +78,7 @@ enum SpeechPlaybackResult: Sendable { case finished, cancelled }
 
 @MainActor
 protocol VoiceSpeechOutput: SpeechOutput {
+    func isAvailable(languageCode: String) -> Bool
     /// The completion is delivered exactly once for a successfully started utterance.
     func speakReply(_ text: String, languageCode: String,
                     completion: @escaping @MainActor (SpeechPlaybackResult) -> Void) -> Bool
@@ -301,7 +316,14 @@ final class VoiceConversationCoordinator {
     func start(installMissingAssets: Bool = false) {
         installAssets = installMissingAssets
         errorMessage = nil
-        apply(machine.begin())
+        let effects = machine.begin()
+        guard output.isAvailable(languageCode: language.rawValue) else {
+            if let id = machine.operationID {
+                fail(id, message: message("No hay una voz instalada para este idioma.", "No voice is installed for this language."))
+            }
+            return
+        }
+        apply(effects)
     }
     func finishTurn() {
         guard let id = machine.operationID else { return }
@@ -312,6 +334,10 @@ final class VoiceConversationCoordinator {
     func interruptSession() { apply(machine.interruptSession()) }
     func resume() { apply(machine.resume()) }
     func end() { apply(machine.end()) }
+
+    private func message(_ spanish: String, _ english: String) -> String {
+        language == .spanishArgentina ? spanish : english
+    }
 
     private func apply(_ effects: [VoiceConversationMachine.Effect]) {
         for effect in effects {
@@ -325,7 +351,7 @@ final class VoiceConversationCoordinator {
                     let reply = await self.generate(text)
                     guard self.machine.operationID == id else { return }
                     if let reply { self.apply(self.machine.generated(reply, operation: id)) }
-                    else { self.fail(id, message: "No se pudo generar una respuesta.") }
+                    else { self.fail(id, message: self.message("No se pudo generar una respuesta.", "Couldn't generate a reply.")) }
                 }
             case .cancelGeneration:
                 let pending = generation
@@ -342,10 +368,10 @@ final class VoiceConversationCoordinator {
                     guard let self, self.machine.operationID == id else { return }
                     switch result {
                     case .finished: self.apply(self.machine.playbackFinished(id))
-                    case .cancelled: self.fail(id, message: "Se interrumpió la reproducción de voz.")
+                    case .cancelled: self.fail(id, message: self.message("Se interrumpió la reproducción de voz.", "Speech playback was interrupted."))
                     }
                 }
-                if !started { fail(id, message: "No hay una voz instalada para este idioma.") }
+                if !started { fail(id, message: message("No hay una voz instalada para este idioma.", "No voice is installed for this language.")) }
             case .stopSpeaking: output.stop()
             }
         }
@@ -386,21 +412,21 @@ final class VoiceConversationCoordinator {
                             }
                         }
                         guard let self, self.machine.operationID == id, self.machine.state == .listening else { return }
-                        self.fail(id, message: "Se interrumpió el micrófono.")
+                        self.fail(id, message: self.message("Se interrumpió el micrófono.", "The microphone was interrupted."))
                     } catch {
                         guard let self, self.machine.operationID == id else { return }
-                        self.fail(id, message: error.localizedDescription)
+                        self.fail(id, message: (error as? SpeechServiceError)?.description(for: self.language) ?? error.localizedDescription)
                     }
                 }
             } catch {
                 guard self.machine.operationID == id, !(error is CancellationError) else { return }
-                self.fail(id, message: error.localizedDescription)
+                self.fail(id, message: (error as? SpeechServiceError)?.description(for: self.language) ?? error.localizedDescription)
             }
         }
     }
 
     private func finishCapture(_ id: UUID) {
-        guard let session = capture else { fail(id, message: "No se pudo finalizar la grabación."); return }
+        guard let session = capture else { fail(id, message: message("No se pudo finalizar la grabación.", "Couldn't finish recording.")); return }
         let updateTask = updates
         Task { [weak self] in
             await session.finish()

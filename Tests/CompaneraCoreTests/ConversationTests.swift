@@ -393,6 +393,8 @@ private struct SystemTapInvocation: @unchecked Sendable {
 @MainActor private final class VoiceOutputStub: VoiceSpeechOutput {
     var completion: (@MainActor (SpeechPlaybackResult) -> Void)?
     var spoken: [String] = []
+    var available = true
+    func isAvailable(languageCode: String) -> Bool { available }
     func stop() { let callback = completion; completion = nil; callback?(.cancelled) }
     func speakReply(_ text: String, languageCode: String) -> Bool { true }
     func speakReply(_ text: String, languageCode: String,
@@ -543,5 +545,18 @@ private struct SystemTapInvocation: @unchecked Sendable {
     gate.continuation?.resume(returning: "stale reply")
     while input.sessions.count < 2 || voice.state != .listening { await Task.yield() }
     #expect(voice.state == .listening)
+    voice.end()
+}
+
+@Test @MainActor func coordinatorDoesNotCaptureWithoutInstalledVoice() async {
+    let input = VoiceInputStub()
+    let output = VoiceOutputStub()
+    output.available = false
+    let voice = VoiceConversationCoordinator(input: input, output: output, language: .englishUnitedStates,
+        generate: { _ in "Reply" }, cancelGeneration: {})
+    voice.start()
+    #expect(voice.state == .failed)
+    #expect(voice.errorMessage != nil)
+    #expect(input.sessions.isEmpty)
     voice.end()
 }

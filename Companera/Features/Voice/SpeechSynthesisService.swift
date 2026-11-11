@@ -68,6 +68,10 @@ public final class NativeSpeechSynthesisService: NSObject, AVSpeechSynthesizerDe
         return true
     }
 
+    func isAvailable(languageCode: String) -> Bool {
+        AVSpeechSynthesisVoice(language: languageCode) != nil
+    }
+
     func speakReply(_ text: String, languageCode: String) -> Bool {
         speak(text, languageCode: languageCode)
     }

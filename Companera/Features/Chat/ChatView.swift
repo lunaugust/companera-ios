@@ -19,6 +19,17 @@ struct ChatView: View {
     @State private var voice: VoiceConversationCoordinator?
     @State private var nearBottom = true
     private var es: Bool { chat.language == .spanish }
+    private var statusLabel: String {
+        guard !es else { return chat.status }
+        switch chat.status {
+        case "Preparando modelo local…": return "Preparing local model…"
+        case "Modelo local listo": return "Local model ready"
+        case "No se pudo cargar el modelo": return "Couldn't load the model"
+        case "Respondiendo en el iPhone…": return "Responding on iPhone…"
+        case "Error del modelo local": return "Local model error"
+        default: return chat.status
+        }
+    }
     private var effectiveScheme: ColorScheme { ChatAppearance(rawValue: appearance)?.scheme ?? colorScheme }
     private var canvas: Color { effectiveScheme == .dark ? Color(red: 0.063, green: 0.075, blue: 0.067) : Color(red: 0.96, green: 0.97, blue: 0.95) }
     private var surface: Color { effectiveScheme == .dark ? Color(red: 0.125, green: 0.149, blue: 0.133) : .white }
@@ -80,7 +91,7 @@ struct ChatView: View {
         .alert(es ? "Modelo local" : "Local model", isPresented: $showingModel) {
             Button("OK", role: .cancel) { }
             if !chat.isModelReady { Button(es ? "Reintentar" : "Retry") { Task { await chat.start() } } }
-        } message: { Text("Qwen2.5 1.5B Instruct\n\(chat.status)") }
+        } message: { Text("Qwen2.5 1.5B Instruct\n\(statusLabel)") }
         .alert(es ? "Faltan recursos de voz" : "Speech assets needed", isPresented: $chat.needsSpeechAssets) {
             Button(es ? "Instalar" : "Install") { Task { await chat.toggleRecording(installMissingAssets: true) } }
             Button(es ? "Escribir" : "Type", role: .cancel) { }
@@ -109,7 +120,7 @@ struct ChatView: View {
             Button { showingModel = true } label: {
                 VStack(spacing: 2) {
                     Text("Compañera").font(.headline)
-                    Text(chat.status).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
+                    Text(statusLabel).font(.caption2).foregroundStyle(.secondary).lineLimit(1)
                 }.frame(maxWidth: 220)
             }.buttonStyle(.plain)
             Spacer()

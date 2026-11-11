@@ -21,3 +21,7 @@ __pycache__/
 # Generated device-probe model resources
 Companera/ModelResources/*
 !Companera/ModelResources/.keep
+
+# Experimental Qwen3.5 probe resources
+Companera/Qwen35Resources/*
+!Companera/Qwen35Resources/.keep

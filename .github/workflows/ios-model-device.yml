@@ -1,18 +1,22 @@
-name: Build model probe for iPhone
+name: Build local chat for iPhone
 
 on:
   workflow_dispatch:
   push:
     paths:
       - .github/workflows/ios-model-device.yml
-      - Companera/Features/Chat/ModelProbeView.swift
+      - Companera/Features/Chat/**
+      - Companera/Features/Memory/**
+      - Companera/Features/Voice/**
+      - CompaneraDevice.xcodeproj/**
+      - Companera/CompaneraApp.swift
 
 permissions:
   contents: read
   actions: read
 
 jobs:
-  build-probe:
+  build-chat:
     runs-on: xcode-27
     timeout-minutes: 120
     steps:
@@ -34,10 +38,10 @@ jobs:
             -o Companera/ModelResources/CoreAIModels-LICENSE.txt
           du -sh Companera/ModelResources
 
-      - name: Build unsigned iPhone model probe
+      - name: Build unsigned iPhone chat app
         run: |
           xcodebuild \
-            -project CompaneraProbe.xcodeproj \
+            -project CompaneraDevice.xcodeproj \
             -scheme Companera \
             -configuration Debug \
             -destination 'generic/platform=iOS' \
@@ -53,12 +57,12 @@ jobs:
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           ditto "$app" "$RUNNER_TEMP/ipa/Payload/Companera.app"
           cd "$RUNNER_TEMP/ipa"
-          zip -qry "$RUNNER_TEMP/Companera-model-probe-unsigned.ipa" Payload
-          du -sh "$RUNNER_TEMP/Companera-model-probe-unsigned.ipa" | tee -a "$GITHUB_STEP_SUMMARY"
+          zip -qry "$RUNNER_TEMP/Companera-local-chat-unsigned.ipa" Payload
+          du -sh "$RUNNER_TEMP/Companera-local-chat-unsigned.ipa" | tee -a "$GITHUB_STEP_SUMMARY"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: Companera-model-probe-unsigned-iphone
-          path: ${{ runner.temp }}/Companera-model-probe-unsigned.ipa
+          name: Companera-local-chat-unsigned-iphone
+          path: ${{ runner.temp }}/Companera-local-chat-unsigned.ipa
           if-no-files-found: error
           retention-days: 7

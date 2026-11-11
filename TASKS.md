@@ -9,7 +9,7 @@ Workstreams for the native iOS rebuild. Tasks marked **blocked** depend on a Mac
   - Measure exported resources and the built app; keep model resources at or under about 1 GB.
   - On an iPhone 15 Pro or newer, record cold-load time, first-token latency, peak memory, generation speed, and Spanish Rioplatense/English conversation quality.
   - Confirm text chat works in airplane mode. If the size or quality target fails, stop and ask the product owner before changing model or size constraints.
-  - Status: research says plausible; physical-device validation is blocked on Mac/iPhone access.
+  - Status: the scaffold launches on the owner's iPhone 15 Pro. A manual GitHub Actions export now prepares the exact iOS model and measures the exported resources. Built-app size, device performance, quality, and airplane-mode chat still await a model-bearing build and device measurements.
 
 ## Phase 1 — Independent services (parallel)
 

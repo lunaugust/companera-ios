@@ -36,6 +36,7 @@ struct ChatView: View {
             composer
         }
         .background(Color(red: 0.97, green: 0.96, blue: 0.93))
+        .preferredColorScheme(.light)
         .task { await chat.start() }
         .sheet(isPresented: $showingMemory) { MemoryView(chat: chat) }
         .alert("Faltan recursos de voz", isPresented: $chat.needsSpeechAssets) {

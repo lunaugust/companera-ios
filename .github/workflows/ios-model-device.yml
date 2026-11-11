@@ -53,6 +53,8 @@ jobs:
       - name: Measure built app and package unsigned IPA
         run: |
           app="$RUNNER_TEMP/DerivedData/Build/Products/Debug-iphoneos/Companera.app"
+          /usr/libexec/PlistBuddy -c 'Print :NSMicrophoneUsageDescription' "$app/Info.plist"
+          /usr/libexec/PlistBuddy -c 'Print :NSSpeechRecognitionUsageDescription' "$app/Info.plist"
           du -sh "$app" | tee -a "$GITHUB_STEP_SUMMARY"
           mkdir -p "$RUNNER_TEMP/ipa/Payload"
           ditto "$app" "$RUNNER_TEMP/ipa/Payload/Companera.app"

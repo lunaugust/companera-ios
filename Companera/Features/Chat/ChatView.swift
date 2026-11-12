@@ -12,13 +12,30 @@ struct ChatView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
     @AppStorage("appearance") private var appearance = ChatAppearance.dark.rawValue
-    @State private var chat = ChatController(model: OnDeviceModelAdapter(), speechInput: NativeSpeechRecognitionService(), speechOutput: NativeSpeechSynthesisService())
+    @State private var chat = ChatView.makeChat()
     @State private var showingMemory = false
     @State private var confirmReset = false
     @State private var showingModel = false
     @State private var showingVoice = false
     @State private var voice: VoiceConversationCoordinator?
     @State private var nearBottom = true
+    @MainActor private static func makeChat() -> ChatController {
+#if DEBUG && targetEnvironment(simulator)
+        if let preview = ProcessInfo.processInfo.environment["COMPANERA_UI_PREVIEW"] {
+            let chat = ChatController(model: SimulatorPreviewModel(), speechInput: NativeSpeechRecognitionService(), speechOutput: NativeSpeechSynthesisService())
+            if preview == "chat" {
+                chat.messages = [
+                    ChatMessage(role: .user, text: "Hoy tuve un día difícil y quiero ordenar mis ideas.", isComplete: true),
+                    ChatMessage(role: .assistant, text: "Estoy acá para escucharte. **Podemos ir de a poco.**\n\n- ¿Qué fue lo que más te costó?\n- ¿Hay algo que te haya hecho bien?", isComplete: true)
+                ]
+                chat.draft = "Me gustaría empezar por…"
+            }
+            return chat
+        }
+#endif
+        return ChatController(model: OnDeviceModelAdapter(), speechInput: NativeSpeechRecognitionService(), speechOutput: NativeSpeechSynthesisService())
+    }
+
     private var es: Bool { chat.language == .spanish }
     private var statusLabel: String {
         guard !es else { return chat.status }
@@ -251,6 +268,17 @@ struct ChatView: View {
 }
 
 /// Preserve paragraph, list, and fenced-code boundaries while the response streams.
+#if DEBUG && targetEnvironment(simulator)
+@MainActor private final class SimulatorPreviewModel: ChatModel {
+    func load() async throws { }
+    func generate(_ request: ChatRequest, onPartial: @MainActor (String) -> Void) async throws -> String {
+        let response = "Estoy acá para escucharte."
+        onPartial(response)
+        return response
+    }
+}
+#endif
+
 private struct MarkdownProse: View {
     let text: String
     private struct Block: Identifiable {

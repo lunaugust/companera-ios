@@ -62,6 +62,18 @@ jobs:
           cd "$RUNNER_TEMP/qwen35-ipa"
           zip -qry "$RUNNER_TEMP/Qwen35-diagnostic-${GITHUB_SHA}-unsigned.ipa" Payload
           du -sk "$RUNNER_TEMP/Qwen35-diagnostic-${GITHUB_SHA}-unsigned.ipa" >> "$RUNNER_TEMP/qwen35-sizes.txt"
+          python3 - "$GITHUB_WORKSPACE/Companera/Qwen35Resources" "$app" "$RUNNER_TEMP/Qwen35-diagnostic-${GITHUB_SHA}-unsigned.ipa" "$RUNNER_TEMP/qwen35-packaging.json" <<'PY'
+          import json, pathlib, sys
+          resources, app, ipa, output = map(pathlib.Path, sys.argv[1:])
+          def bytes_in(folder):
+              return sum(p.stat().st_size for p in folder.rglob('*') if p.is_file())
+          resource_bytes = bytes_in(resources)
+          result = {'resource_bytes': resource_bytes, 'app_file_bytes': bytes_in(app),
+                    'ipa_bytes': ipa.stat().st_size, 'limit_bytes': 1024 ** 3,
+                    'within_resource_limit': resource_bytes <= 1024 ** 3}
+          output.write_text(json.dumps(result, indent=2) + '\n')
+          print(json.dumps(result, indent=2))
+          PY
           resolved="$GITHUB_WORKSPACE/CompaneraQwen35Probe.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved"
           if [ -f "$resolved" ]; then
             cp "$resolved" "$RUNNER_TEMP/qwen35-Package.resolved"
@@ -82,6 +94,7 @@ jobs:
           path: |
             ${{ runner.temp }}/qwen35-report.json
             ${{ runner.temp }}/qwen35-sizes.txt
+            ${{ runner.temp }}/qwen35-packaging.json
             ${{ runner.temp }}/qwen35-Package.resolved
             ${{ runner.temp }}/qwen35-workspace-state.json
       - name: Upload diagnostic IPA

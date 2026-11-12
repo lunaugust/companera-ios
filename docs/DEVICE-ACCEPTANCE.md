@@ -17,6 +17,10 @@ This identifies a Swift actor-isolation assertion in the audio-tap closure creat
 
 The implementation now creates the tap and permission callbacks outside the main actor, keeps converter access behind a lock, and delivers errors/UI changes through the main actor. Repeated taps are gated by idle/preparing/recording/stopping states. All session endings share an idempotent cleanup operation, and concurrent callers wait for its completion.
 
+## Preliminary refreshed-app feedback
+
+On November 11, 2026, the owner installed the iPhone candidate from [run 43107130026](https://github.com/lunaugust/companera-ios/actions/runs/43107130026), commit `8bdd26933ad2ac0bb71ba4aa8401ea9673817423`, and reported that it works in both English and Spanish. The specific voice, model, accessibility, and ten-turn scenarios were not individually reported, so this is encouraging smoke-test evidence rather than completion of the acceptance matrix below.
+
 ## Build identification and diagnostics
 
 The iPhone CI artifact includes a commit-named unsigned IPA, build-info.txt, and a matching dSYM archive. The built Info.plist includes CompaneraBuildCommit and a CI build number. Microphone logs use subsystem `app.companera.ios`, category `Microphone`, and record startup/cleanup stages with the commit and OS version; no speech or chat content is logged.

@@ -37,6 +37,26 @@ struct ApprovedNote: Equatable, Sendable {
     var text: String
 }
 
+/// Detect a long phrase repeated three times at the end of a streamed reply.
+/// Short repeated words and two repetitions can be intentional, so leave them alone.
+enum ReplyRepetitionGuard {
+    static func trimmedLoop(in text: String) -> String? {
+        let characters = Array(text)
+        let maxPhraseLength = min(200, characters.count / 3)
+        guard maxPhraseLength >= 24 else { return nil }
+        for length in 24...maxPhraseLength {
+            let end = characters.count
+            let last = characters[(end - length)..<end]
+            let previous = characters[(end - 2 * length)..<(end - length)]
+            let first = characters[(end - 3 * length)..<(end - 2 * length)]
+            if last.elementsEqual(previous) && previous.elementsEqual(first) {
+                return String(characters[..<(end - 2 * length)]).trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+        }
+        return nil
+    }
+}
+
 /// Only completed exchanges enter history. The current question is sent once,
 /// separately from the rehydrated transcript.
 struct ChatRequest: Equatable, Sendable {
@@ -122,9 +142,15 @@ final class OnDeviceModelAdapter: ChatModel {
         let session = LanguageModelSession(model: model, transcript: Self.transcript(for: request))
         var answer = ""
         for try await partial in session.streamResponse(
-            to: request.latestMessage, options: GenerationOptions(maximumResponseTokens: ChatRequest.outputTokenLimit)
+            to: request.latestMessage,
+            options: GenerationOptions(temperature: 0.7, maximumResponseTokens: ChatRequest.outputTokenLimit)
         ) {
             try Task.checkCancellation()
+            if let trimmed = ReplyRepetitionGuard.trimmedLoop(in: partial.content) {
+                answer = trimmed
+                onPartial(answer)
+                break
+            }
             answer = partial.content
             onPartial(answer)
         }

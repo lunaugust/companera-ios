@@ -1,0 +1,7 @@
+version: 1
+bundleID: app.companera.ios
+product: Companera
+skipLSP: true
+infoPath: scripts/xtool-info.plist
+resources:
+  - Companera/ModelResources

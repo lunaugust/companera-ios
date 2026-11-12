@@ -8,6 +8,11 @@ private enum ChatAppearance: String, CaseIterable, Identifiable {
     var scheme: ColorScheme? { self == .system ? nil : self == .light ? .light : .dark }
 }
 
+private struct VoicePresentation: Identifiable {
+    let id = UUID()
+    let coordinator: VoiceConversationCoordinator
+}
+
 struct ChatView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
@@ -19,8 +24,7 @@ struct ChatView: View {
     @State private var showingMemory = false
     @State private var confirmReset = false
     @State private var showingModel = false
-    @State private var showingVoice = false
-    @State private var voice: VoiceConversationCoordinator?
+    @State private var voicePresentation: VoicePresentation?
     @State private var nearBottom = true
     @MainActor private static func makeChat() -> ChatController {
 #if DEBUG && targetEnvironment(simulator)
@@ -119,31 +123,29 @@ struct ChatView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
-                voice?.interruptSession()
+                voicePresentation?.coordinator.interruptSession()
                 Task { await chat.cancelRecording() }
             }
         }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { notification in
             guard let raw = notification.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt,
                   raw == AVAudioSession.InterruptionType.began.rawValue else { return }
-            voice?.interruptSession()
+            voicePresentation?.coordinator.interruptSession()
         }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.routeChangeNotification)) { notification in
             guard let raw = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
                   raw == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
-            voice?.interruptSession()
+            voicePresentation?.coordinator.interruptSession()
         }
         .sheet(isPresented: $showingMemory) { MemoryView(chat: chat) }
-        .fullScreenCover(isPresented: $showingVoice, onDismiss: { voice?.end(); voice = nil }) {
-            if let voice {
-                VoiceConversationView(voice: voice, language: chat.language) {
-                    let recovered = voice.recoverableTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
-                    if !recovered.isEmpty {
-                        chat.draft = [chat.draft, recovered].filter { !$0.isEmpty }.joined(separator: " ")
-                    }
-                    voice.end()
-                    showingVoice = false
+        .fullScreenCover(item: $voicePresentation) { presentation in
+            VoiceConversationView(voice: presentation.coordinator, language: chat.language) {
+                let recovered = presentation.coordinator.recoverableTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !recovered.isEmpty {
+                    chat.draft = [chat.draft, recovered].filter { !$0.isEmpty }.joined(separator: " ")
                 }
+                presentation.coordinator.end()
+                voicePresentation = nil
             }
         }
         .confirmationDialog(es ? "¿Empezar una conversación nueva?" : "Start a new conversation?", isPresented: $confirmReset, titleVisibility: .visible) {
@@ -263,9 +265,8 @@ struct ChatView: View {
 
     private func openVoice() {
         guard let coordinator = chat.makeVoiceCoordinator() else { return }
-        voice = coordinator
-        showingVoice = true
-        coordinator.start()
+        composerFocused = false
+        voicePresentation = VoicePresentation(coordinator: coordinator)
     }
 
     private var composer: some View {
@@ -404,6 +405,7 @@ private struct VoiceConversationView: View {
     let end: () -> Void
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showTranscript = true
+    @State private var didStart = false
     private var es: Bool { language == .spanish }
     private let sage = Color(red: 0.66, green: 0.81, blue: 0.70)
 
@@ -468,6 +470,13 @@ private struct VoiceConversationView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(red: 0.063, green: 0.075, blue: 0.067).ignoresSafeArea())
         .foregroundStyle(.white).tint(sage).preferredColorScheme(.dark)
+        .task {
+            guard !didStart else { return }
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            didStart = true
+            voice.start()
+        }
         .onDisappear { voice.end() }
     }
 

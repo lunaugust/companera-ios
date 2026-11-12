@@ -1,6 +1,7 @@
 # Xcode
 DerivedData/
 build/
+/xtool/
 *.xcuserstate
 xcuserdata/
 *.xccheckout

@@ -2,6 +2,20 @@ import Foundation
 import Testing
 @testable import CompaneraCore
 
+@Test func repetitionGuardStopsLongRepeatedPhrases() {
+    let phrase = "Hola, cómo estás? Hola, soy Sos Compañera. "
+    let result = ReplyRepetitionGuard.trimmedLoop(in: "Estoy bien. " + String(repeating: phrase, count: 3))
+    #expect(result == ("Estoy bien. " + phrase).trimmingCharacters(in: .whitespacesAndNewlines))
+}
+
+@Test func repetitionGuardPreservesOrdinaryRepetitionAndUnicode() {
+    let phrase = "Me alegra verte, ¿cómo estás? "
+    #expect(ReplyRepetitionGuard.trimmedLoop(in: String(repeating: phrase, count: 2)) == nil)
+    #expect(ReplyRepetitionGuard.trimmedLoop(in: "Sí, sí, sí. 😊 Gracias por contarme cómo te sentís.") == nil)
+    let unicodePhrase = "😊 Hoy fue un día difícil, pero mañana será mejor. "
+    #expect(ReplyRepetitionGuard.trimmedLoop(in: String(repeating: unicodePhrase, count: 3)) == unicodePhrase.trimmingCharacters(in: .whitespacesAndNewlines))
+}
+
 @Test func contextPreservesInstructionsAndQuestion() throws {
     let exchange = CompletedExchange(user: String(repeating: "a", count: 2000), assistant: String(repeating: "b", count: 2000))
     let request = ChatRequest(instructions: "Respond in Spanish", approvedNotes: [ApprovedNote(name: "Perfil", text: "reference")],

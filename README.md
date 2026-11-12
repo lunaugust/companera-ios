@@ -17,9 +17,11 @@ The intended v1 is a personal app for iOS 27 or later, initially targeting iPhon
 
 ## Cloud build
 
-`.github/workflows/ios-build.yml` compiles the app for the iOS Simulator on GitHub-hosted macOS with Xcode 27. The build does not require signing or an Apple Developer account. It runs on each push or pull request, or manually from the **Actions** tab.
+`.github/workflows/ios-build.yml` tests and compiles the app for the iOS Simulator on GitHub-hosted macOS with Xcode 27. It runs once for relevant pull request changes, on relevant pushes to `master`, or manually from **Actions**. Documentation-only changes do not start it. The build does not require signing or an Apple Developer account.
 
-Both chat build workflows run the focused Swift package tests before compilation. Testing model size, Core AI performance, response relevance, and speech behavior still requires a supported physical iPhone.
+Device IPA builds, simulator screenshots, model exports, conversions, and diagnostic builds run only when manually started from **Actions**. Choose the desired branch in the workflow's **Run workflow** menu; the resulting artifact corresponds to that selected revision. Run the focused tests locally with `swift test` or use the simulator workflow. Testing model size, Core AI performance, response relevance, and speech behavior still requires a supported physical iPhone.
+
+GitHub shows a manually dispatched workflow only after that workflow file exists on the default branch. New diagnostic and screenshot workflows therefore become manually runnable after they are merged into `master`; existing artifacts remain available until their retention expires.
 
 The iPhone workflow downloads the validated model export and packages an unsigned IPA. It has no network inference backend. Its model artifact is retained for seven days and must be re-exported after it expires.
 
@@ -40,7 +42,7 @@ The [earlier integrated app IPA](https://github.com/lunaugust/companera-ios/acti
 
 Before integrating inference, export the candidate Qwen2.5 1.5B Instruct model for iOS with Core AI, then validate the model package size (target: about 1 GB or less), cold-load behavior, and bilingual conversation quality on the target iPhone. Do not silently change the model or size target if it fails this gate.
 
-The owner has installed the unsigned scaffold on an iPhone 15 Pro and confirmed that the welcome screen opens. The next part of T0 runs once when the export workflow is first pushed, and can be rerun with **Export iPhone model for feasibility check** from GitHub Actions. It uses [Apple's Qwen2.5 Core AI recipe](https://github.com/apple/coreai-models/blob/main/models/qwen2/README.md) at a pinned commit, exports the iOS group-8 4-bit variant, and records the exact resource size in the run summary and `model-size-report` artifact. A model artifact is uploaded only when the resources fit the 1 GiB gate. The workflow can take substantial runner time and does not yet produce an installable model-bearing app.
+The owner has installed the unsigned scaffold on an iPhone 15 Pro and confirmed that the welcome screen opens. **Export iPhone model for feasibility check** can be run manually from GitHub Actions. It uses [Apple's Qwen2.5 Core AI recipe](https://github.com/apple/coreai-models/blob/main/models/qwen2/README.md) at a pinned commit, exports the iOS group-8 4-bit variant, and records the exact resource size in the run summary and `model-size-report` artifact. A model artifact is uploaded only when the resources fit the 1 GiB gate. The workflow can take substantial runner time and does not yet produce an installable model-bearing app.
 
 The first export succeeded: **916,580,279 bytes (0.854 GiB)**, under the 1 GiB resource target. The separate **Build model probe for iPhone** workflow downloads that validated artifact and packages a diagnostic unsigned IPA from `CompaneraProbe.xcodeproj`. Its screen reports load time, time to first generated text, and output tokens per second. The first probe build passed, with a built `.app` of about **904 MiB** and an unsigned IPA of about **753 MiB**.
 

@@ -2,10 +2,6 @@ name: Convert Qwen3.5 text-only group 128
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - .github/workflows/qwen35-group128-conversion.yml
-      - scripts/convert_qwen35_group128.py
 
 permissions:
   contents: read

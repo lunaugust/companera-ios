@@ -2,9 +2,6 @@ name: Build iPhone package
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - .github/workflows/ios-device.yml
 
 permissions:
   contents: read

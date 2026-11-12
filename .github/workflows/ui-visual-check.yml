@@ -2,11 +2,6 @@ name: Capture chat simulator screens
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - .github/workflows/ui-visual-check.yml
-      - Companera/Features/Chat/ChatView.swift
-      - Companera/Features/Chat/ChatController.swift
 
 permissions:
   contents: read

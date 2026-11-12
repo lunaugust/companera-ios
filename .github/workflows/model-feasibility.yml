@@ -2,9 +2,6 @@ name: Export iPhone model for feasibility check
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - .github/workflows/model-feasibility.yml
 
 permissions:
   contents: read

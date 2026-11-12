@@ -2,13 +2,6 @@ name: Build Qwen3.5 diagnostic for iPhone
 
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - .github/workflows/qwen35-device-probe.yml
-      - Companera/Qwen35ProbeApp.swift
-      - Companera/Features/Chat/Qwen35ContextBudget.swift
-      - CompaneraQwen35Probe.xcodeproj/**
-      - scripts/qwen35_candidate.py
 
 permissions:
   contents: read

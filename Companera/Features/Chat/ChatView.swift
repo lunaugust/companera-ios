@@ -11,6 +11,7 @@ private enum ChatAppearance: String, CaseIterable, Identifiable {
 struct ChatView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var colorSchemeContrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @FocusState private var composerFocused: Bool
     @AppStorage("appearance") private var appearance = ChatAppearance.dark.rawValue
@@ -24,8 +25,8 @@ struct ChatView: View {
     @MainActor private static func makeChat() -> ChatController {
 #if DEBUG && targetEnvironment(simulator)
         if let preview = ProcessInfo.processInfo.environment["COMPANERA_UI_PREVIEW"] {
-            let input: any SpeechInput = preview == "voice" ? SimulatorPreviewSpeechInput() : NativeSpeechRecognitionService()
-            let output: any SpeechOutput = preview == "voice" ? SimulatorPreviewSpeechOutput() : NativeSpeechSynthesisService()
+            let input: any SpeechInput = preview.hasPrefix("voice") ? SimulatorPreviewSpeechInput() : NativeSpeechRecognitionService()
+            let output: any SpeechOutput = preview.hasPrefix("voice") ? SimulatorPreviewSpeechOutput() : NativeSpeechSynthesisService()
             let chat = ChatController(model: SimulatorPreviewModel(), speechInput: input, speechOutput: output)
             if ["chat", "keyboard", "accessibility"].contains(preview) {
                 chat.messages = [
@@ -40,6 +41,12 @@ struct ChatView: View {
         return ChatController(model: OnDeviceModelAdapter(), speechInput: NativeSpeechRecognitionService(), speechOutput: NativeSpeechSynthesisService())
     }
 
+    private var effectiveDynamicTypeSize: DynamicTypeSize {
+#if DEBUG && targetEnvironment(simulator)
+        if ProcessInfo.processInfo.environment["COMPANERA_UI_PREVIEW"]?.contains("accessibility") == true { return .accessibility3 }
+#endif
+        return dynamicTypeSize
+    }
     private var es: Bool { chat.language == .spanish }
     private var statusLabel: String {
         guard !es else { return chat.status }
@@ -98,12 +105,12 @@ struct ChatView: View {
         .tint(accent)
         .preferredColorScheme(ChatAppearance(rawValue: appearance)?.scheme)
 #if DEBUG && targetEnvironment(simulator)
-        .environment(\.dynamicTypeSize, ProcessInfo.processInfo.environment["COMPANERA_UI_PREVIEW"] == "accessibility" ? .accessibility3 : dynamicTypeSize)
+        .environment(\.dynamicTypeSize, effectiveDynamicTypeSize)
 #endif
         .task {
             await chat.start()
 #if DEBUG && targetEnvironment(simulator)
-            if ProcessInfo.processInfo.environment["COMPANERA_UI_PREVIEW"] == "voice" { openVoice() }
+            if ProcessInfo.processInfo.environment["COMPANERA_UI_PREVIEW"]?.hasPrefix("voice") == true { openVoice() }
             if ProcessInfo.processInfo.environment["COMPANERA_UI_PREVIEW"] == "keyboard" {
                 try? await Task.sleep(for: .milliseconds(400))
                 composerFocused = true
@@ -225,6 +232,7 @@ struct ChatView: View {
                     } else {
                         Text(LocalizedStringKey(message.text)).font(.body).lineSpacing(5)
                             .padding(14).background(surface, in: RoundedRectangle(cornerRadius: 18))
+                            .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(colorSchemeContrast == .increased ? Color.primary : .clear, lineWidth: 1))
                     }
                 }
                 .textSelection(.enabled)
@@ -270,7 +278,7 @@ struct ChatView: View {
             } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44) }
             TextField("", text: $chat.draft,
                       prompt: Text(es ? "Escribí un mensaje…" : "Write a message…").foregroundColor(placeholderColor), axis: .vertical)
-                .lineLimit(1...5).focused($composerFocused).padding(.vertical, 12).accessibilityLabel(es ? "Mensaje" : "Message")
+                .lineLimit(1...(effectiveDynamicTypeSize.isAccessibilitySize ? 3 : 5)).focused($composerFocused).padding(.vertical, 12).accessibilityLabel(es ? "Mensaje" : "Message")
             if chat.isGenerating {
                 Button { chat.stopGeneration() } label: { Image(systemName: "stop.fill").frame(width: 44, height: 44).background(accent, in: Circle()).foregroundStyle(accentForeground) }
                     .accessibilityLabel(es ? "Detener respuesta" : "Stop response")
@@ -283,6 +291,7 @@ struct ChatView: View {
             }
         }
         .padding(6).background(surface, in: RoundedRectangle(cornerRadius: 24))
+        .overlay(RoundedRectangle(cornerRadius: 24).strokeBorder(colorSchemeContrast == .increased ? Color.primary : .clear, lineWidth: 1))
         .frame(maxWidth: 660).padding(.horizontal, 18).padding(.bottom, 8).frame(maxWidth: .infinity)
     }
 }
@@ -419,6 +428,7 @@ private struct VoiceConversationView: View {
                 Button { showTranscript.toggle() } label: {
                     Image(systemName: showTranscript ? "text.bubble.fill" : "text.bubble").frame(width: 44, height: 44)
                 }.accessibilityLabel(es ? "Mostrar u ocultar transcripción" : "Show or hide transcript")
+                    .accessibilityValue(showTranscript ? "Visible" : (es ? "Oculta" : "Hidden"))
             }.padding(.horizontal, 20)
             ScrollView {
                 VStack(spacing: 24) {
@@ -470,7 +480,9 @@ private struct VoiceConversationView: View {
 
     private var endButton: some View {
         Button(role: .destructive, action: end) {
-            Label(es ? "Terminar" : "End", systemImage: "xmark").frame(minWidth: 110, minHeight: 48)
+            Label(es ? "Terminar" : "End", systemImage: "xmark")
+                .foregroundStyle(Color(red: 0.063, green: 0.075, blue: 0.067))
+                .frame(minWidth: 110, minHeight: 48)
         }.buttonStyle(.borderedProminent)
     }
 }

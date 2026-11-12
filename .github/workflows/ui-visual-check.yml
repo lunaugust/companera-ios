@@ -31,7 +31,7 @@ jobs:
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" "$RUNNER_TEMP/VisualDerivedData/Build/Products/Debug-iphonesimulator/Companera.app"
           mkdir -p "$RUNNER_TEMP/chat-screens"
-          for screen in welcome chat voice keyboard accessibility; do
+          for screen in welcome chat voice voice-accessibility keyboard accessibility; do
             for appearance in dark light; do
               xcrun simctl terminate "$device" app.companera.ios || true
               SIMCTL_CHILD_COMPANERA_UI_PREVIEW="$screen" xcrun simctl launch "$device" app.companera.ios -appearance "$appearance"

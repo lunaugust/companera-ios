@@ -1,0 +1,47 @@
+name: Convert Qwen3.5 text-only group 128
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - .github/workflows/qwen35-group128-conversion.yml
+      - scripts/convert_qwen35_group128.py
+
+permissions:
+  contents: read
+
+jobs:
+  convert:
+    runs-on: xcode-27
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Install pinned conversion tools
+        run: |
+          python3 -c 'import platform; assert platform.system() == "Darwin" and platform.machine() == "arm64"'
+          python3 -m pip install 'mlx-lm==0.32.2' 'mlx==0.32.4' 'transformers==5.22.2' 'huggingface-hub==2.4.0'
+          python3 -m pip freeze > "$RUNNER_TEMP/qwen35-conversion-requirements.txt"
+      - name: Convert and inspect the official text model
+        run: |
+          python3 scripts/convert_qwen35_group128.py "$RUNNER_TEMP/qwen35-group128" "$RUNNER_TEMP/qwen35-group128-report.json"
+      - name: Upload conversion evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Qwen35-group128-evidence-${{ github.sha }}
+          if-no-files-found: warn
+          retention-days: 7
+          path: |
+            ${{ runner.temp }}/qwen35-conversion-requirements.txt
+            ${{ runner.temp }}/qwen35-group128-report.json
+      - name: Upload experimental model for a separate diagnostic
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Qwen35-group128-experimental-${{ github.sha }}
+          if-no-files-found: error
+          retention-days: 7
+          path: ${{ runner.temp }}/qwen35-group128

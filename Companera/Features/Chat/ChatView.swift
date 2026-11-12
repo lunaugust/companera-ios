@@ -55,6 +55,9 @@ struct ChatView: View {
         effectiveScheme == .dark ? Color(red: 0.66, green: 0.81, blue: 0.70) : Color(red: 0.20, green: 0.38, blue: 0.27)
     }
     private var accentForeground: Color { effectiveScheme == .dark ? .black : .white }
+    private var placeholderColor: Color {
+        effectiveScheme == .dark ? Color(red: 0.68, green: 0.72, blue: 0.69) : Color(red: 0.40, green: 0.44, blue: 0.41)
+    }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -249,7 +252,8 @@ struct ChatView: View {
                 Button(chat.isRecording ? (es ? "Terminar dictado" : "Finish dictation") : (es ? "Dictar mensaje" : "Dictate message"), systemImage: "mic") { Task { await chat.toggleRecording() } }
                     .disabled(!chat.canToggleRecording)
             } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44) }
-            TextField(es ? "Escribí un mensaje…" : "Write a message…", text: $chat.draft, axis: .vertical)
+            TextField("", text: $chat.draft,
+                      prompt: Text(es ? "Escribí un mensaje…" : "Write a message…").foregroundColor(placeholderColor), axis: .vertical)
                 .lineLimit(1...5).padding(.vertical, 12).accessibilityLabel(es ? "Mensaje" : "Message")
             if chat.isGenerating {
                 Button { chat.stopGeneration() } label: { Image(systemName: "stop.fill").frame(width: 44, height: 44).background(accent, in: Circle()).foregroundStyle(accentForeground) }
@@ -310,6 +314,17 @@ private struct MarkdownProse: View {
         return result
     }
 
+    private func displayText(_ text: String) -> String {
+        text.components(separatedBy: "\n").map { line in
+            let prefix = line.prefix { $0 == " " || $0 == "\t" }
+            let content = line.dropFirst(prefix.count)
+            if content.hasPrefix("- ") || content.hasPrefix("* ") || content.hasPrefix("+ ") {
+                return String(prefix) + "• " + String(content.dropFirst(2))
+            }
+            return line
+        }.joined(separator: "\n")
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             ForEach(blocks) { block in
@@ -320,7 +335,7 @@ private struct MarkdownProse: View {
                     }
                     .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
                 } else {
-                    Text(LocalizedStringKey(block.text)).font(.body).lineSpacing(5)
+                    Text(LocalizedStringKey(displayText(block.text))).font(.body).lineSpacing(5)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }
             }

@@ -8,7 +8,7 @@ on:
         type: boolean
         default: false
       compare_source:
-        description: Compare three embedding groups with the official checkpoint using byte ranges
+        description: Compare embedding and projection samples with the official checkpoint
         type: boolean
         default: false
 

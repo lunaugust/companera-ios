@@ -56,3 +56,7 @@ Record the tested commit, iPhone model, OS build, asset state, result, and any r
 | Small screen, accessibility text, VoiceOver, appearance and Reduce Motion | Chat, memory and voice controls remain usable in light and dark modes | Pending |
 
 Do not mark T7 complete or replace the accepted installation link until the owner reports device acceptance. New artifacts are test candidates only.
+
+## Simulator visual review
+
+The [debug-only simulator fixture captures](https://github.com/lunaugust/companera-ios/actions/runs/43138623721/artifacts/13908591950) show welcome and sample chat in dark and light appearances at normal text size. They use a stub model and do not validate inference, accessibility sizes, VoiceOver, keyboard transitions, or physical-device appearance. The capture exposed a faint composer placeholder and literal hyphens for list markers; the subsequent UI revision increases placeholder contrast and displays bullet markers, pending another capture.

@@ -21,11 +21,12 @@ jobs:
         run: |
           xcodebuild -project Companera.xcodeproj -scheme Companera \
             -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/VisualDerivedData" \
-            CODE_SIGNING_ALLOWED=NO build
+            CODE_SIGNING_ALLOWED=NO SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG build
       - name: Capture welcome and chat in both appearances
+        timeout-minutes: 8
         run: |
           set -euo pipefail
-          device="$(xcrun simctl list devices available --json | python3 -c 'import json,sys; d=json.load(sys.stdin); print(next(x["udid"] for runtime,devices in d["devices"].items() if "iOS" in runtime for x in devices if "iPhone" in x["name"] and x.get("isAvailable")))')"
+          device="$(xcrun simctl list devices available --json | python3 -c 'import json,re,sys; d=json.load(sys.stdin); runtimes=sorted((k for k in d["devices"] if "iOS" in k), key=lambda k: tuple(map(int,re.findall(r"\d+", k)[-2:])), reverse=True); print(next(x["udid"] for runtime in runtimes for x in d["devices"][runtime] if "iPhone" in x["name"] and x.get("isAvailable")))')"
           xcrun simctl boot "$device" || true
           xcrun simctl bootstatus "$device" -b
           xcrun simctl install "$device" "$RUNNER_TEMP/VisualDerivedData/Build/Products/Debug-iphonesimulator/Companera.app"

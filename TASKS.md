@@ -46,6 +46,7 @@ Workstreams for the native iOS rebuild. Tasks marked **blocked** depend on a Mac
 - [ ] **T7 — Verify and prepare personal installation**
   - Build with Xcode 27, install on a supported iPhone, and validate offline chat, memory import/export, voice permissions/assets/playback, and typed fallback.
   - Record model size and device performance; resolve issues before personal signing/installation.
+  - Preliminary status: the owner installed commit `8bdd26933ad2ac0bb71ba4aa8401ea9673817423` and reported it works in English and Spanish. The detailed acceptance matrix remains pending.
 
 ## UI refresh and Qwen3.5 migration
 

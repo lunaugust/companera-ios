@@ -2,6 +2,20 @@ import Foundation
 import Testing
 @testable import CompaneraCore
 
+@Test func repetitionGuardStopsLongRepeatedPhrases() {
+    let phrase = "Hola, cómo estás? Hola, soy Sos Compañera. "
+    let result = ReplyRepetitionGuard.trimmedLoop(in: "Estoy bien. " + String(repeating: phrase, count: 3))
+    #expect(result == ("Estoy bien. " + phrase).trimmingCharacters(in: .whitespacesAndNewlines))
+}
+
+@Test func repetitionGuardPreservesOrdinaryRepetitionAndUnicode() {
+    let phrase = "Me alegra verte, ¿cómo estás? "
+    #expect(ReplyRepetitionGuard.trimmedLoop(in: String(repeating: phrase, count: 2)) == nil)
+    #expect(ReplyRepetitionGuard.trimmedLoop(in: "Sí, sí, sí. 😊 Gracias por contarme cómo te sentís.") == nil)
+    let unicodePhrase = "😊 Hoy fue un día difícil, pero mañana será mejor. "
+    #expect(ReplyRepetitionGuard.trimmedLoop(in: String(repeating: unicodePhrase, count: 3)) == unicodePhrase.trimmingCharacters(in: .whitespacesAndNewlines))
+}
+
 @Test func contextPreservesInstructionsAndQuestion() throws {
     let exchange = CompletedExchange(user: String(repeating: "a", count: 2000), assistant: String(repeating: "b", count: 2000))
     let request = ChatRequest(instructions: "Respond in Spanish", approvedNotes: [ApprovedNote(name: "Perfil", text: "reference")],
@@ -73,6 +87,8 @@ private final class SessionStub: SpeechSession {
     let continuation: AsyncThrowingStream<SpeechRecognitionUpdate, Error>.Continuation
     var cancelled = false
     var finishes = 0
+    var pauseCancel = false
+    var cancelGate: CheckedContinuation<Void, Never>?
     var pauseFinish = false
     var finishGate: CheckedContinuation<Void, Never>?
     init() {
@@ -85,7 +101,11 @@ private final class SessionStub: SpeechSession {
         if pauseFinish { await withCheckedContinuation { finishGate = $0 } }
         continuation.finish()
     }
-    func cancel() async { cancelled = true; continuation.finish() }
+    func cancel() async {
+        if pauseCancel { await withCheckedContinuation { cancelGate = $0 } }
+        cancelled = true
+        continuation.finish()
+    }
 }
 
 @MainActor
@@ -276,4 +296,387 @@ private struct SystemTapInvocation: @unchecked Sendable {
         await chat.send()
         #expect(chat.messages.last?.isComplete == true)
     }
+}
+
+@Test @MainActor func resetRejectsLateGenerationAndClearsHistory() async {
+    let model = ModelStub()
+    model.pauseGeneration = true
+    let chat = ChatController(model: model, speechInput: InputStub(), speechOutput: OutputStub())
+    chat.draft = "first"
+    let send = Task { await chat.send() }
+    while model.generationGate == nil { await Task.yield() }
+    await chat.newConversation()
+    model.generationGate?.resume()
+    await send.value
+    #expect(chat.messages.isEmpty)
+    #expect(chat.draft.isEmpty)
+    #expect(!chat.isGenerating)
+    model.pauseGeneration = false
+    chat.draft = "second"
+    await chat.send()
+    #expect(model.requests.last?.history.isEmpty == true)
+}
+
+@Test @MainActor func stopRejectsLateGenerationUpdates() async {
+    let model = ModelStub()
+    model.pauseGeneration = true
+    let chat = ChatController(model: model, speechInput: InputStub(), speechOutput: OutputStub())
+    chat.draft = "first"
+    let send = Task { await chat.send() }
+    while model.generationGate == nil { await Task.yield() }
+    chat.stopGeneration()
+    let stoppedText = chat.messages.last?.text
+    model.generationGate?.resume()
+    await send.value
+    #expect(chat.messages.last?.text == stoppedText)
+    #expect(!chat.isGenerating)
+}
+
+@Test func voiceTurnIsSubmittedOnceAfterCaptureFinishes() {
+    var voice = VoiceConversationMachine()
+    guard case .startCapture(let capture) = voice.begin().first else { Issue.record("missing capture"); return }
+    _ = voice.captureStarted(capture)
+    voice.recognized("Hola", isFinal: true, operation: capture)
+    #expect(voice.state == .listening)
+    #expect(voice.finishTurn(operation: capture) == [.finishCapture(capture)])
+    #expect(voice.finishTurn(operation: capture).isEmpty)
+    guard case .generate(let text, let generation) = voice.captureFinished(capture).first else { Issue.record("missing generation"); return }
+    #expect(text == "Hola")
+    #expect(voice.captureFinished(capture).isEmpty)
+    guard case .speak(_, let playback) = voice.generated("Hola", operation: generation).first else { Issue.record("missing playback"); return }
+    #expect(voice.playbackFinished(playback).count == 1)
+    #expect(voice.playbackFinished(playback).isEmpty)
+}
+
+@Test func voiceMuteEndAndInterruptRejectStaleCallbacks() {
+    var voice = VoiceConversationMachine()
+    guard case .startCapture(let capture) = voice.begin().first else { Issue.record("missing capture"); return }
+    _ = voice.captureStarted(capture)
+    voice.recognized("hello", isFinal: true, operation: capture)
+    _ = voice.finishTurn(operation: capture)
+    guard case .generate(_, let generation) = voice.captureFinished(capture).first else { Issue.record("missing generation"); return }
+    _ = voice.setMuted(true)
+    guard case .speak(_, let playback) = voice.generated("hello", operation: generation).first else { Issue.record("missing playback"); return }
+    #expect(voice.playbackFinished(playback).isEmpty)
+    #expect(voice.state == .muted)
+    guard case .startCapture(let next) = voice.setMuted(false).first else { Issue.record("missing restart"); return }
+    _ = voice.interruptSession()
+    #expect(voice.captureStarted(next).isEmpty)
+    #expect(voice.state == .interrupted)
+    #expect(!voice.resume().isEmpty)
+    _ = voice.end()
+    #expect(voice.state == .ended)
+    #expect(voice.playbackFinished(playback).isEmpty)
+    #expect(voice.resume().isEmpty)
+}
+
+@Test func voiceEmptyTurnAndStartupFailure() {
+    var voice = VoiceConversationMachine()
+    guard case .startCapture(let capture) = voice.begin().first else { Issue.record("missing capture"); return }
+    _ = voice.captureStarted(capture)
+    _ = voice.finishTurn(operation: capture)
+    guard case .startCapture(let next) = voice.captureFinished(capture).first else { Issue.record("missing restart"); return }
+    #expect(!voice.fail(operation: next).isEmpty)
+    #expect(voice.state == .failed)
+    #expect(voice.captureStarted(next).isEmpty)
+    #expect(!voice.begin().isEmpty)
+}
+
+@Test func voiceTurnRequiresAudioTranscriptAndSustainedSilence() {
+    var detector = VoiceTurnDetector()
+    detector.observeTranscript("hello")
+    #expect(!detector.shouldFinish(at: 10))
+    detector.observe(level: 0.1, at: 10)
+    #expect(!detector.shouldFinish(at: 11.1))
+    detector.observe(level: 0.1, at: 11)
+    #expect(!detector.shouldFinish(at: 12))
+    #expect(detector.shouldFinish(at: 12.3))
+    detector.observeTranscript(" ")
+    #expect(!detector.shouldFinish(at: 20))
+}
+
+@Test func voicePlaybackInterruptionAndStaleGeneration() {
+    var voice = VoiceConversationMachine()
+    guard case .startCapture(let capture) = voice.begin().first else { Issue.record("missing capture"); return }
+    _ = voice.captureStarted(capture)
+    voice.recognized("hello", isFinal: true, operation: capture)
+    _ = voice.finishTurn(operation: capture)
+    guard case .generate(_, let generation) = voice.captureFinished(capture).first else { Issue.record("missing generation"); return }
+    guard case .speak(_, let playback) = voice.generated("reply", operation: generation).first else { Issue.record("missing playback"); return }
+    let effects = voice.interruptPlayback()
+    #expect(effects.first == .stopSpeaking)
+    #expect(effects.count == 2)
+    #expect(voice.playbackFinished(playback).isEmpty)
+    #expect(voice.generated("late", operation: generation).isEmpty)
+}
+
+@MainActor private final class VoiceOutputStub: VoiceSpeechOutput {
+    var completion: (@MainActor (SpeechPlaybackResult) -> Void)?
+    var spoken: [String] = []
+    var available = true
+    func isAvailable(languageCode: String) -> Bool { available }
+    func stop() { let callback = completion; completion = nil; callback?(.cancelled) }
+    func speakReply(_ text: String, languageCode: String) -> Bool { true }
+    func speakReply(_ text: String, languageCode: String,
+                    completion: @escaping @MainActor (SpeechPlaybackResult) -> Void) -> Bool {
+        spoken.append(text)
+        self.completion = completion
+        return true
+    }
+    func finish() { let callback = completion; completion = nil; callback?(.finished) }
+}
+
+@MainActor private final class VoiceInputStub: SpeechInput {
+    var sessions: [SessionStub] = []
+    var startError: Error?
+    func start(language: SpeechInputLanguage, installMissingAssets: Bool,
+               onAssetProgress: (@Sendable (Double) -> Void)?) async throws -> any SpeechSession {
+        if let startError { throw startError }
+        let session = SessionStub()
+        sessions.append(session)
+        return session
+    }
+}
+
+@Test @MainActor func coordinatorSubmitsOnceAfterCaptureAndRestartsAfterPlayback() async {
+    let input = VoiceInputStub()
+    let output = VoiceOutputStub()
+    var submitted: [String] = []
+    let voice = VoiceConversationCoordinator(input: input, output: output, language: .englishUnitedStates,
+        generate: { text in submitted.append(text); return "Reply" }, cancelGeneration: {})
+    voice.start()
+    while input.sessions.isEmpty { await Task.yield() }
+    let session = input.sessions[0]
+    while voice.state != .listening { await Task.yield() }
+    session.continuation.yield(.transcript(text: "Hello", isFinal: true))
+    while voice.transcript != "Hello" { await Task.yield() }
+    #expect(submitted.isEmpty)
+    #expect(voice.recoverableTranscript == "Hello")
+    voice.finishTurn()
+    voice.finishTurn()
+    while voice.state != .speaking { await Task.yield() }
+    #expect(session.finishes == 1)
+    #expect(submitted == ["Hello"])
+    #expect(voice.recoverableTranscript.isEmpty)
+    #expect(output.spoken == ["Reply"])
+    output.finish()
+    while input.sessions.count < 2 || voice.state != .listening { await Task.yield() }
+    #expect(voice.state == .listening)
+    voice.end()
+}
+
+@Test @MainActor func coordinatorMutePreventsRestartAndEndRejectsPlaybackCompletion() async {
+    let input = VoiceInputStub()
+    let output = VoiceOutputStub()
+    let voice = VoiceConversationCoordinator(input: input, output: output, language: .spanishArgentina,
+        generate: { _ in "Respuesta" }, cancelGeneration: {})
+    voice.start()
+    while input.sessions.isEmpty { await Task.yield() }
+    while voice.state != .listening { await Task.yield() }
+    input.sessions[0].continuation.yield(.transcript(text: "Hola", isFinal: true))
+    while voice.transcript != "Hola" { await Task.yield() }
+    voice.finishTurn()
+    while voice.state != .speaking { await Task.yield() }
+    voice.setMuted(true)
+    output.finish()
+    #expect(voice.state == .muted)
+    #expect(input.sessions.count == 1)
+    voice.end()
+    output.finish()
+    #expect(voice.state == .ended)
+}
+
+@Test @MainActor func coordinatorStartupFailureCanBeRetried() async {
+    let input = VoiceInputStub()
+    input.startError = SpeechServiceError.microphonePermissionDenied
+    let voice = VoiceConversationCoordinator(input: input, output: VoiceOutputStub(), language: .spanishArgentina,
+        generate: { _ in nil }, cancelGeneration: {})
+    voice.start()
+    while voice.state == .preparing { await Task.yield() }
+    #expect(voice.state == .failed)
+    #expect(voice.errorMessage != nil)
+    input.startError = nil
+    voice.start()
+    while voice.state == .preparing { await Task.yield() }
+    #expect(voice.state == .listening)
+    voice.end()
+}
+
+@Test @MainActor func coordinatorBackgroundRequiresExplicitResume() async {
+    let input = VoiceInputStub()
+    let voice = VoiceConversationCoordinator(input: input, output: VoiceOutputStub(), language: .englishUnitedStates,
+        generate: { _ in "Reply" }, cancelGeneration: {})
+    voice.start()
+    while input.sessions.isEmpty || voice.state != .listening { await Task.yield() }
+    let first = input.sessions[0]
+    voice.interruptSession()
+    #expect(voice.state == .interrupted)
+    first.continuation.yield(.transcript(text: "stale", isFinal: true))
+    for _ in 0..<5 { await Task.yield() }
+    #expect(voice.state == .interrupted)
+    #expect(voice.transcript.isEmpty)
+    #expect(input.sessions.count == 1)
+    voice.resume()
+    while input.sessions.count < 2 || voice.state != .listening { await Task.yield() }
+    #expect(first.cancelled)
+    voice.end()
+}
+
+@Test @MainActor func coordinatorInterruptedPlaybackRejectsOldCompletion() async {
+    let input = VoiceInputStub()
+    let output = VoiceOutputStub()
+    let voice = VoiceConversationCoordinator(input: input, output: output, language: .spanishArgentina,
+        generate: { _ in "Respuesta" }, cancelGeneration: {})
+    voice.start()
+    while input.sessions.isEmpty || voice.state != .listening { await Task.yield() }
+    input.sessions[0].continuation.yield(.transcript(text: "Hola", isFinal: true))
+    while voice.transcript != "Hola" { await Task.yield() }
+    voice.finishTurn()
+    while voice.state != .speaking { await Task.yield() }
+    let stale = output.completion
+    voice.interruptPlayback()
+    while input.sessions.count < 2 || voice.state != .listening { await Task.yield() }
+    stale?(.finished)
+    #expect(voice.state == .listening)
+    #expect(input.sessions.count == 2)
+    voice.end()
+}
+
+@MainActor private final class VoiceGenerationGate {
+    var continuation: CheckedContinuation<String?, Never>?
+    func generate() async -> String? {
+        await withCheckedContinuation { continuation = $0 }
+    }
+}
+
+@Test @MainActor func coordinatorWaitsForCancelledGenerationBeforeCapturingAgain() async {
+    let input = VoiceInputStub()
+    let gate = VoiceGenerationGate()
+    let voice = VoiceConversationCoordinator(input: input, output: VoiceOutputStub(), language: .englishUnitedStates,
+        generate: { _ in await gate.generate() }, cancelGeneration: {})
+    voice.start()
+    while input.sessions.isEmpty || voice.state != .listening { await Task.yield() }
+    input.sessions[0].continuation.yield(.transcript(text: "Hello", isFinal: true))
+    while voice.transcript != "Hello" { await Task.yield() }
+    voice.finishTurn()
+    while gate.continuation == nil { await Task.yield() }
+    voice.interruptSession()
+    voice.resume()
+    for _ in 0..<10 { await Task.yield() }
+    #expect(input.sessions.count == 1)
+    gate.continuation?.resume(returning: "stale reply")
+    while input.sessions.count < 2 || voice.state != .listening { await Task.yield() }
+    #expect(voice.state == .listening)
+    voice.end()
+}
+
+@Test @MainActor func coordinatorDoesNotCaptureWithoutInstalledVoice() async {
+    let input = VoiceInputStub()
+    let output = VoiceOutputStub()
+    output.available = false
+    let voice = VoiceConversationCoordinator(input: input, output: output, language: .englishUnitedStates,
+        generate: { _ in "Reply" }, cancelGeneration: {})
+    voice.start()
+    #expect(voice.state == .failed)
+    #expect(voice.errorMessage != nil)
+    #expect(input.sessions.isEmpty)
+    voice.end()
+}
+
+@Test @MainActor func coordinatorEndDuringStartupCancelsLateSession() async {
+    let input = InputStub()
+    let output = VoiceOutputStub()
+    let voice = VoiceConversationCoordinator(input: input, output: output, language: .englishUnitedStates,
+        generate: { _ in "Reply" }, cancelGeneration: {})
+    voice.start()
+    while input.gate == nil { await Task.yield() }
+    voice.end()
+    input.gate?.resume()
+    while !input.session.cancelled { await Task.yield() }
+    #expect(voice.state == .ended)
+    #expect(output.spoken.isEmpty)
+}
+
+@Test @MainActor func coordinatorEndDuringGenerationRejectsLateReply() async {
+    let input = VoiceInputStub()
+    let output = VoiceOutputStub()
+    let gate = VoiceGenerationGate()
+    let voice = VoiceConversationCoordinator(input: input, output: output, language: .englishUnitedStates,
+        generate: { _ in await gate.generate() }, cancelGeneration: {})
+    voice.start()
+    while input.sessions.isEmpty || voice.state != .listening { await Task.yield() }
+    input.sessions[0].continuation.yield(.transcript(text: "Hello", isFinal: true))
+    while voice.transcript != "Hello" { await Task.yield() }
+    voice.finishTurn()
+    while gate.continuation == nil { await Task.yield() }
+    voice.end()
+    gate.continuation?.resume(returning: "late reply")
+    for _ in 0..<10 { await Task.yield() }
+    #expect(voice.state == .ended)
+    #expect(output.spoken.isEmpty)
+    #expect(input.sessions.count == 1)
+}
+
+@Test @MainActor func submittedVoiceTurnPreservesTypedDraftAndSharesHistory() async {
+    let model = ModelStub()
+    let chat = ChatController(model: model, speechInput: InputStub(), speechOutput: OutputStub())
+    chat.draft = "unfinished typed thought"
+    #expect(await chat.submit("spoken question") == "Respuesta")
+    #expect(chat.draft == "unfinished typed thought")
+    #expect(chat.messages.first?.text == "spoken question")
+    chat.draft = "typed follow-up"
+    await chat.send()
+    #expect(model.requests.last?.history == [CompletedExchange(user: "spoken question", assistant: "Respuesta")])
+    #expect(model.requests.last?.latestMessage == "typed follow-up")
+}
+
+@Test func qwen35BudgetRemovesWholeTurnsBeforeNotesAndKeepsLatestQuestion() throws {
+    let old = Qwen35Exchange(user: String(repeating: "a", count: 2200), assistant: String(repeating: "b", count: 2200))
+    let recent = Qwen35Exchange(user: "recent", assistant: "reply")
+    var receivedQuestion = ""
+    let result = try Qwen35ContextBudget.fit(instructions: "system", note: "approved note", history: [old, recent], question: "latest") { system, history, latest in
+        receivedQuestion = latest
+        return system.utf8.count + history.reduce(0) { $0 + $1.user.utf8.count + $1.assistant.utf8.count } + latest.utf8.count + 100
+    }
+    #expect(receivedQuestion == "latest")
+    #expect(result.history == [recent])
+    #expect(result.removedExchanges == 1)
+    #expect(!result.noteShortened)
+    #expect(result.tokenCount <= Qwen35ContextBudget.inputLimit)
+}
+
+@Test func qwen35BudgetReducesNotesOnlyAfterHistoryAndRejectsOversizedQuestion() throws {
+    let old = Qwen35Exchange(user: "old", assistant: "reply")
+    let count: (String, [Qwen35Exchange], String) -> Int = { system, history, question in
+        system.utf8.count + history.reduce(0) { $0 + $1.user.utf8.count + $1.assistant.utf8.count } + question.utf8.count + 100
+    }
+    let result = try Qwen35ContextBudget.fit(instructions: "system", note: String(repeating: "ñ", count: 4000), history: [old], question: "latest", count: count)
+    #expect(result.history.isEmpty)
+    #expect(result.noteShortened)
+    #expect(result.tokenCount <= Qwen35ContextBudget.inputLimit)
+    #expect(throws: Qwen35BudgetError.self) {
+        try Qwen35ContextBudget.fit(instructions: "system", note: "", history: [], question: String(repeating: "😀", count: 1000), count: count)
+    }
+}
+
+@Test @MainActor func concurrentRecordingCancellationsWaitForCleanup() async {
+    let input = InputStub()
+    let chat = ChatController(model: ModelStub(), speechInput: input, speechOutput: OutputStub())
+    let start = Task { await chat.toggleRecording() }
+    while input.gate == nil { await Task.yield() }
+    input.gate?.resume()
+    await start.value
+    input.session.pauseCancel = true
+    let first = Task { await chat.cancelRecording() }
+    while input.session.cancelGate == nil { await Task.yield() }
+    var secondFinished = false
+    let second = Task { await chat.cancelRecording(); secondFinished = true }
+    for _ in 0..<10 { await Task.yield() }
+    #expect(!secondFinished)
+    input.session.pauseCancel = false
+    input.session.cancelGate?.resume()
+    await first.value
+    await second.value
+    #expect(input.session.cancelled)
+    #expect(chat.recordingState == .idle)
 }

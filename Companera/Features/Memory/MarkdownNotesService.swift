@@ -9,6 +9,19 @@ enum MarkdownNotesError: LocalizedError {
     case stalePreview
     case couldNotCoordinateFileAccess
 
+    func description(for language: ConversationLanguage) -> String {
+        guard language == .english else { return errorDescription ?? "Error de Markdown." }
+        switch self {
+        case .expectedExactlyThreeFiles: return "Select exactly Perfil.md, Intereses.md and Objetivos.md."
+        case .duplicateOrUnknownFilename(let name): return "The file \(name) is duplicated or not in the allowed set."
+        case .notAFolder: return "The selected location is not an accessible folder."
+        case .unreadableUTF8(let name): return "Couldn't read \(name) as UTF-8 text."
+        case .noteTooLarge(let name): return "\(name) exceeds the 2 MB limit."
+        case .stalePreview: return "The files changed after the preview. Review them again before exporting."
+        case .couldNotCoordinateFileAccess: return "Couldn't coordinate access to the files. Please try again."
+        }
+    }
+
     var errorDescription: String? {
         switch self {
         case .expectedExactlyThreeFiles:

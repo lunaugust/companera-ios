@@ -17,6 +17,10 @@ This identifies a Swift actor-isolation assertion in the audio-tap closure creat
 
 The implementation now creates the tap and permission callbacks outside the main actor, keeps converter access behind a lock, and delivers errors/UI changes through the main actor. Repeated taps are gated by idle/preparing/recording/stopping states. All session endings share an idempotent cleanup operation, and concurrent callers wait for its completion.
 
+## Preliminary refreshed-app feedback
+
+On November 11, 2026, the owner installed the iPhone candidate from [run 43107130026](https://github.com/lunaugust/companera-ios/actions/runs/43107130026), commit `8bdd26933ad2ac0bb71ba4aa8401ea9673817423`, and reported that it works in both English and Spanish. The specific voice, model, accessibility, and ten-turn scenarios were not individually reported, so this is encouraging smoke-test evidence rather than completion of the acceptance matrix below.
+
 ## Build identification and diagnostics
 
 The iPhone CI artifact includes a commit-named unsigned IPA, build-info.txt, and a matching dSYM archive. The built Info.plist includes CompaneraBuildCommit and a CI build number. Microphone logs use subsystem `app.companera.ios`, category `Microphone`, and record startup/cleanup stages with the commit and OS version; no speech or chat content is logged.
@@ -44,5 +48,17 @@ Record the tested commit, iPhone model, OS build, asset state, result, and any r
 | Spanish greetings/advice/facts/topic change/follow-up | Relevant reply using requested language | Pending |
 | Long question that fits; oversized question | No 500-character cut; oversized input retained with split-message guidance | Pending |
 | Memory notes and fresh app session | Approved notes respected; chat remains ephemeral | Pending |
+| Hands-free, ten consecutive turns in Spanish and English | One send per turn, relevant reply, speech completion returns to listening; no self-transcription | Pending |
+| Long pauses, corrections and empty input | Natural pauses do not split a turn unexpectedly; silence does not submit | Pending |
+| Mute, unmute and interrupt during playback | Capture pauses, reply may finish, interruption stops playback and returns to listening | Pending |
+| End or background during preparation, capture, generation and playback | Services stop, no stale send or recording after exit; explicit resume on return | Pending |
+| Qwen3.5 diagnostic and model comparison | Template check, offline bilingual follow-ups, load, latency, throughput, peak memory and thermal behavior measured | Pending |
+| Small screen, accessibility text, VoiceOver, appearance and Reduce Motion | Chat, memory and voice controls remain usable in light and dark modes | Pending |
 
 Do not mark T7 complete or replace the accepted installation link until the owner reports device acceptance. New artifacts are test candidates only.
+
+## Simulator visual review
+
+The [debug-only simulator fixture captures](https://github.com/lunaugust/companera-ios/actions/runs/43138623721/artifacts/13908591950) show welcome and sample chat in dark and light appearances at normal text size. They use a stub model and do not validate inference, accessibility sizes, VoiceOver, keyboard transitions, or physical-device appearance. The capture exposed a faint composer placeholder and literal hyphens for list markers; the subsequent UI revision increases placeholder contrast and displays bullet markers, pending another capture.
+
+The [follow-up capture at `a812024`](https://github.com/lunaugust/companera-ios/actions/runs/43139148829/artifacts/13908104744) shows readable placeholder text in light mode and bullet markers in the sample chat. The configured placeholder/surface contrast is approximately 7.52:1 in dark mode and 5.13:1 in light mode. These normal-size captures do not close the remaining accessibility or device checks.

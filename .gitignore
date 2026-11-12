@@ -1,6 +1,7 @@
 # Xcode
 DerivedData/
 build/
+/xtool/
 *.xcuserstate
 xcuserdata/
 *.xccheckout
@@ -10,6 +11,7 @@ xcuserdata/
 .build/
 .swiftpm/
 Package.resolved
+!CompaneraQwen35Probe.xcodeproj/project.xcworkspace/xcshareddata/swiftpm/Package.resolved
 
 # macOS
 .DS_Store
@@ -21,3 +23,7 @@ __pycache__/
 # Generated device-probe model resources
 Companera/ModelResources/*
 !Companera/ModelResources/.keep
+
+# Experimental Qwen3.5 probe resources
+Companera/Qwen35Resources/*
+!Companera/Qwen35Resources/.keep

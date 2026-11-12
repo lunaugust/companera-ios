@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleDevelopmentRegion</key><string>es</string>
+    <key>CFBundleDisplayName</key><string>Compañera</string>
+    <key>LSApplicationCategoryType</key><string>public.app-category.productivity</string>
+    <key>NSMicrophoneUsageDescription</key><string>Compañera usa el micrófono para transcribir tus mensajes de voz en el iPhone.</string>
+    <key>NSSpeechRecognitionUsageDescription</key><string>Compañera transcribe tus mensajes de voz en el iPhone.</string>
+    <key>UIApplicationSceneManifest</key>
+    <dict>
+        <key>UIApplicationSupportsMultipleScenes</key><true/>
+        <key>UISceneConfigurations</key><dict/>
+    </dict>
+    <key>UIDeviceFamily</key><array><integer>1</integer></array>
+</dict>
+</plist>

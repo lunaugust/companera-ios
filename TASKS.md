@@ -46,6 +46,14 @@ Workstreams for the native iOS rebuild. Tasks marked **blocked** depend on a Mac
 - [ ] **T7 — Verify and prepare personal installation**
   - Build with Xcode 27, install on a supported iPhone, and validate offline chat, memory import/export, voice permissions/assets/playback, and typed fallback.
   - Record model size and device performance; resolve issues before personal signing/installation.
+  - Preliminary status: the owner installed commit `8bdd26933ad2ac0bb71ba4aa8401ea9673817423` and reported it works in English and Spanish. The detailed acceptance matrix remains pending.
+
+## UI refresh and Qwen3.5 migration
+
+- [ ] Complete [the UI and Qwen3.5 plan](docs/UI-AND-QWEN35-PLAN.md), including accessibility, localization and device review.
+- [ ] Validate ten consecutive hands-free turns in each language, including interruption, empty input, mute, backgrounding, and stopping in each state. The initial coordinator and native service integration build and pass portable tests; real-device behavior remains unverified.
+- [ ] Measure and evaluate the separately built Qwen3.5 2B diagnostic. The current text-only candidate exceeds the 1 GiB limit; its prompt and iPhone behavior remain unverified. See [probe evidence](docs/QWEN35-PROBE.md). Keep Qwen2.5 as the shipping model until all gates pass and any size-budget decision is explicit.
+- [ ] Deliver an accepted, commit-labeled IPA and measured comparison; do not mark T7 complete on CI evidence alone.
 
 ## Environment limitation
 

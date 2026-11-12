@@ -1,0 +1,44 @@
+name: Capture chat simulator screens
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  capture:
+    runs-on: xcode-27
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v6
+      - name: Build simulator app
+        run: |
+          xcodebuild -project Companera.xcodeproj -scheme Companera \
+            -destination 'generic/platform=iOS Simulator' -derivedDataPath "$RUNNER_TEMP/VisualDerivedData" \
+            CODE_SIGNING_ALLOWED=NO SWIFT_ACTIVE_COMPILATION_CONDITIONS=DEBUG build
+      - name: Capture welcome and chat in both appearances
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          device="$(xcrun simctl list devices available --json | python3 -c 'import json,re,sys; d=json.load(sys.stdin); runtimes=sorted((k for k in d["devices"] if "iOS" in k), key=lambda k: tuple(map(int,re.findall(r"\d+", k)[-2:])), reverse=True); print(next(x["udid"] for runtime in runtimes for x in d["devices"][runtime] if "iPhone" in x["name"] and x.get("isAvailable")))')"
+          xcrun simctl boot "$device" || true
+          xcrun simctl bootstatus "$device" -b
+          xcrun simctl install "$device" "$RUNNER_TEMP/VisualDerivedData/Build/Products/Debug-iphonesimulator/Companera.app"
+          mkdir -p "$RUNNER_TEMP/chat-screens"
+          for screen in welcome chat voice voice-accessibility keyboard accessibility; do
+            for appearance in dark light; do
+              xcrun simctl terminate "$device" app.companera.ios || true
+              SIMCTL_CHILD_COMPANERA_UI_PREVIEW="$screen" xcrun simctl launch "$device" app.companera.ios -appearance "$appearance"
+              sleep 4
+              xcrun simctl io "$device" screenshot "$RUNNER_TEMP/chat-screens/$screen-$appearance.png"
+            done
+          done
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: chat-simulator-screens-${{ github.sha }}
+          path: ${{ runner.temp }}/chat-screens
+          if-no-files-found: warn
+          retention-days: 7

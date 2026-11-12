@@ -37,6 +37,15 @@ enum MemoryStoreError: LocalizedError {
     case changedSincePreview
     case invalidMemoryDirectory
 
+    func description(for language: ConversationLanguage) -> String {
+        guard language == .english else { return errorDescription ?? "Error de memoria." }
+        switch self {
+        case .invalidProposal: return "The memory must contain 1 to 1200 characters."
+        case .changedSincePreview: return "Memory changed after the preview. Review it again before replacing it."
+        case .invalidMemoryDirectory: return "The local memory folder is unavailable."
+        }
+    }
+
     var errorDescription: String? {
         switch self {
         case .invalidProposal:

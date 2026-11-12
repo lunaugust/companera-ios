@@ -104,6 +104,7 @@ public final class SpeechRecognitionSession: SpeechSession {
     private var tapInstalled = false
     private var activatedAudioSession = false
     private var interruptionObserver: NSObjectProtocol?
+    private var routeObserver: NSObjectProtocol?
 
     fileprivate func start() async throws -> SpeechRecognitionSession {
         do {
@@ -113,6 +114,7 @@ public final class SpeechRecognitionSession: SpeechSession {
             try audioSession.setActive(true)
             activatedAudioSession = true
             interruptionObserver = Self.observeInterruptions(self)
+            routeObserver = Self.observeRouteLoss(self)
             SpeechDiagnostics.stage("audio-session-active")
 
             guard let format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [transcriber]),
@@ -125,7 +127,10 @@ public final class SpeechRecognitionSession: SpeechSession {
             let analyzer = SpeechAnalyzer(modules: [transcriber])
             self.analyzer = analyzer
             let bridge = SpeechAudioInputBridge(converter: converter, continuation: inputContinuation,
-                                               onError: Self.conversionErrorHandler(self))
+                                               onError: Self.conversionErrorHandler(self),
+                                               onLevel: { [updateContinuation] level in
+                                                   updateContinuation.yield(.audioLevel(level))
+                                               })
             inputBridge = bridge
             resultTask = Task { [weak self, transcriber] in
                 do {
@@ -192,6 +197,15 @@ public final class SpeechRecognitionSession: SpeechSession {
         }
     }
 
+    nonisolated private static func observeRouteLoss(_ session: SpeechRecognitionSession) -> NSObjectProtocol {
+        NotificationCenter.default.addObserver(forName: AVAudioSession.routeChangeNotification,
+                                               object: nil, queue: nil) { [weak session] notification in
+            guard let raw = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+                  raw == AVAudioSession.RouteChangeReason.oldDeviceUnavailable.rawValue else { return }
+            Task { @MainActor in await session?.cancel() }
+        }
+    }
+
     public func finish() async { await close(finalize: true) }
     public func cancel() async { await close(finalize: false) }
 
@@ -232,6 +246,8 @@ public final class SpeechRecognitionSession: SpeechSession {
         else { updateContinuation.finish() }
         if let interruptionObserver { NotificationCenter.default.removeObserver(interruptionObserver) }
         interruptionObserver = nil
+        if let routeObserver { NotificationCenter.default.removeObserver(routeObserver) }
+        routeObserver = nil
         if activatedAudioSession {
             try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
         }
@@ -252,10 +268,14 @@ private final class SpeechAudioInputBridge: AudioBufferSink, @unchecked Sendable
     private var isFinished = false
     private var conversionFailure: Error?
     private let onError: @Sendable (Error) -> Void
+    private let onLevel: @Sendable (Float) -> Void
+    private var lastLevelTime: TimeInterval = 0
 
     init(converter: AnalyzerInputConverter, continuation: AsyncStream<AnalyzerInput>.Continuation,
-         onError: @escaping @Sendable (Error) -> Void) {
+         onError: @escaping @Sendable (Error) -> Void,
+         onLevel: @escaping @Sendable (Float) -> Void) {
         self.onError = onError
+        self.onLevel = onLevel
         self.converter = converter
         self.continuation = continuation
     }
@@ -264,6 +284,18 @@ private final class SpeechAudioInputBridge: AudioBufferSink, @unchecked Sendable
         lock.lock()
         defer { lock.unlock() }
         guard !isFinished else { return }
+        let now = ProcessInfo.processInfo.systemUptime
+        if now - lastLevelTime >= 0.1, let channel = buffer.floatChannelData?[0], buffer.frameLength > 0 {
+            let count = Int(buffer.frameLength)
+            let stride = buffer.format.isInterleaved ? Int(buffer.format.channelCount) : 1
+            var sum: Float = 0
+            for index in 0..<count {
+                let sample = channel[index * stride]
+                sum += sample * sample
+            }
+            onLevel(sqrt(sum / Float(count)))
+            lastLevelTime = now
+        }
         do {
             for input in try converter.convert(buffer, at: time) {
                 continuation.yield(input)

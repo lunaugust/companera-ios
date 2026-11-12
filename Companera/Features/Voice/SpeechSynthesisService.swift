@@ -14,8 +14,10 @@ public struct SpeechVoiceOption: Identifiable, Sendable, Hashable {
 /// Text-to-speech backed by the voices currently available on this iPhone.
 /// Voice availability and names are system-managed and can vary by device.
 @MainActor
-public final class NativeSpeechSynthesisService: NSObject, AVSpeechSynthesizerDelegate, SpeechOutput {
+public final class NativeSpeechSynthesisService: NSObject, AVSpeechSynthesizerDelegate, VoiceSpeechOutput {
     private let synthesizer = AVSpeechSynthesizer()
+    private var activeUtterance: ObjectIdentifier?
+    private var playbackCompletion: (@MainActor (SpeechPlaybackResult) -> Void)?
 
     public override init() {
         super.init()
@@ -57,16 +59,61 @@ public final class NativeSpeechSynthesisService: NSObject, AVSpeechSynthesizerDe
         } ?? AVSpeechSynthesisVoice(language: languageCode)
 
         guard let selectedVoice else { return false }
+        // Capture uses the record category. Switch explicitly after capture
+        // cleanup so the synthesizer can play through the current output route.
+        do {
+            let session = AVAudioSession.sharedInstance()
+            try session.setCategory(.playback, mode: .spokenAudio, options: [])
+            try session.setActive(true)
+        } catch {
+            return false
+        }
 
         let utterance = AVSpeechUtterance(string: cleanedText)
         utterance.voice = selectedVoice
         utterance.rate = min(max(rate, AVSpeechUtteranceMinimumSpeechRate), AVSpeechUtteranceMaximumSpeechRate)
+        activeUtterance = ObjectIdentifier(utterance)
         synthesizer.speak(utterance)
         return true
     }
 
+    func isAvailable(languageCode: String) -> Bool {
+        AVSpeechSynthesisVoice(language: languageCode) != nil
+    }
+
     func speakReply(_ text: String, languageCode: String) -> Bool {
         speak(text, languageCode: languageCode)
+    }
+
+    func speakReply(_ text: String, languageCode: String,
+                    completion: @escaping @MainActor (SpeechPlaybackResult) -> Void) -> Bool {
+        stop()
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        playbackCompletion = completion
+        guard speak(text, languageCode: languageCode) else {
+            playbackCompletion = nil
+            return false
+        }
+        return true
+    }
+
+    nonisolated public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
+        let id = ObjectIdentifier(utterance)
+        Task { @MainActor [weak self] in self?.complete(id, result: .finished) }
+    }
+
+    nonisolated public func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didCancel utterance: AVSpeechUtterance) {
+        let id = ObjectIdentifier(utterance)
+        Task { @MainActor [weak self] in self?.complete(id, result: .cancelled) }
+    }
+
+    private func complete(_ id: ObjectIdentifier, result: SpeechPlaybackResult) {
+        guard activeUtterance == id else { return }
+        activeUtterance = nil
+        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        let completion = playbackCompletion
+        playbackCompletion = nil
+        completion?(result)
     }
 
     public var isSpeaking: Bool { synthesizer.isSpeaking }
@@ -82,5 +129,6 @@ public final class NativeSpeechSynthesisService: NSObject, AVSpeechSynthesizerDe
 
     public func stop() {
         synthesizer.stopSpeaking(at: .immediate)
+        if let id = activeUtterance { complete(id, result: .cancelled) }
     }
 }

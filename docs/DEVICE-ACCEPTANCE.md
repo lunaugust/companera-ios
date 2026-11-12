@@ -60,3 +60,5 @@ Do not mark T7 complete or replace the accepted installation link until the owne
 ## Simulator visual review
 
 The [debug-only simulator fixture captures](https://github.com/lunaugust/companera-ios/actions/runs/43138623721/artifacts/13908591950) show welcome and sample chat in dark and light appearances at normal text size. They use a stub model and do not validate inference, accessibility sizes, VoiceOver, keyboard transitions, or physical-device appearance. The capture exposed a faint composer placeholder and literal hyphens for list markers; the subsequent UI revision increases placeholder contrast and displays bullet markers, pending another capture.
+
+The [follow-up capture at `a812024`](https://github.com/lunaugust/companera-ios/actions/runs/43139148829/artifacts/13908104744) shows readable placeholder text in light mode and bullet markers in the sample chat. The configured placeholder/surface contrast is approximately 7.52:1 in dark mode and 5.13:1 in light mode. These normal-size captures do not close the remaining accessibility or device checks.

@@ -11,6 +11,8 @@ private enum ChatAppearance: String, CaseIterable, Identifiable {
 struct ChatView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @FocusState private var composerFocused: Bool
     @AppStorage("appearance") private var appearance = ChatAppearance.dark.rawValue
     @State private var chat = ChatView.makeChat()
     @State private var showingMemory = false
@@ -22,8 +24,10 @@ struct ChatView: View {
     @MainActor private static func makeChat() -> ChatController {
 #if DEBUG && targetEnvironment(simulator)
         if let preview = ProcessInfo.processInfo.environment["COMPANERA_UI_PREVIEW"] {
-            let chat = ChatController(model: SimulatorPreviewModel(), speechInput: NativeSpeechRecognitionService(), speechOutput: NativeSpeechSynthesisService())
-            if preview == "chat" {
+            let input: any SpeechInput = preview == "voice" ? SimulatorPreviewSpeechInput() : NativeSpeechRecognitionService()
+            let output: any SpeechOutput = preview == "voice" ? SimulatorPreviewSpeechOutput() : NativeSpeechSynthesisService()
+            let chat = ChatController(model: SimulatorPreviewModel(), speechInput: input, speechOutput: output)
+            if ["chat", "keyboard", "accessibility"].contains(preview) {
                 chat.messages = [
                     ChatMessage(role: .user, text: "Hoy tuve un día difícil y quiero ordenar mis ideas.", isComplete: true),
                     ChatMessage(role: .assistant, text: "Estoy acá para escucharte. **Podemos ir de a poco.**\n\n- ¿Qué fue lo que más te costó?\n- ¿Hay algo que te haya hecho bien?", isComplete: true)
@@ -93,7 +97,19 @@ struct ChatView: View {
         .background(canvas.ignoresSafeArea())
         .tint(accent)
         .preferredColorScheme(ChatAppearance(rawValue: appearance)?.scheme)
-        .task { await chat.start() }
+#if DEBUG && targetEnvironment(simulator)
+        .environment(\.dynamicTypeSize, ProcessInfo.processInfo.environment["COMPANERA_UI_PREVIEW"] == "accessibility" ? .accessibility3 : dynamicTypeSize)
+#endif
+        .task {
+            await chat.start()
+#if DEBUG && targetEnvironment(simulator)
+            if ProcessInfo.processInfo.environment["COMPANERA_UI_PREVIEW"] == "voice" { openVoice() }
+            if ProcessInfo.processInfo.environment["COMPANERA_UI_PREVIEW"] == "keyboard" {
+                try? await Task.sleep(for: .milliseconds(400))
+                composerFocused = true
+            }
+#endif
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active {
                 voice?.interruptSession()
@@ -254,7 +270,7 @@ struct ChatView: View {
             } label: { Image(systemName: "ellipsis").frame(width: 44, height: 44) }
             TextField("", text: $chat.draft,
                       prompt: Text(es ? "Escribí un mensaje…" : "Write a message…").foregroundColor(placeholderColor), axis: .vertical)
-                .lineLimit(1...5).padding(.vertical, 12).accessibilityLabel(es ? "Mensaje" : "Message")
+                .lineLimit(1...5).focused($composerFocused).padding(.vertical, 12).accessibilityLabel(es ? "Mensaje" : "Message")
             if chat.isGenerating {
                 Button { chat.stopGeneration() } label: { Image(systemName: "stop.fill").frame(width: 44, height: 44).background(accent, in: Circle()).foregroundStyle(accentForeground) }
                     .accessibilityLabel(es ? "Detener respuesta" : "Stop response")
@@ -273,6 +289,36 @@ struct ChatView: View {
 
 /// Preserve paragraph, list, and fenced-code boundaries while the response streams.
 #if DEBUG && targetEnvironment(simulator)
+@MainActor private final class SimulatorPreviewSpeechSession: SpeechSession {
+    let updates: AsyncThrowingStream<SpeechRecognitionUpdate, Error>
+    private let continuation: AsyncThrowingStream<SpeechRecognitionUpdate, Error>.Continuation
+    init() {
+        let pair = AsyncThrowingStream<SpeechRecognitionUpdate, Error>.makeStream()
+        updates = pair.stream
+        continuation = pair.continuation
+    }
+    func finish() async { continuation.finish() }
+    func cancel() async { continuation.finish() }
+}
+
+@MainActor private struct SimulatorPreviewSpeechInput: SpeechInput {
+    func start(language: SpeechInputLanguage, installMissingAssets: Bool,
+               onAssetProgress: (@Sendable (Double) -> Void)?) async throws -> any SpeechSession {
+        SimulatorPreviewSpeechSession()
+    }
+}
+
+@MainActor private final class SimulatorPreviewSpeechOutput: VoiceSpeechOutput {
+    func isAvailable(languageCode: String) -> Bool { true }
+    func stop() { }
+    func speakReply(_ text: String, languageCode: String) -> Bool { true }
+    func speakReply(_ text: String, languageCode: String,
+                    completion: @escaping @MainActor (SpeechPlaybackResult) -> Void) -> Bool {
+        completion(.finished)
+        return true
+    }
+}
+
 @MainActor private final class SimulatorPreviewModel: ChatModel {
     func load() async throws { }
     func generate(_ request: ChatRequest, onPartial: @MainActor (String) -> Void) async throws -> String {

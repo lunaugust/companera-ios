@@ -1,0 +1,58 @@
+{
+  "candidate_revision": "32e916591456521be0b009c344dfc424e7d3f1e2",
+  "official_template_revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+  "mlx": "0.32.3",
+  "mlx_lm": "0.32.2",
+  "transformers": "5.22.2",
+  "device": "Device(gpu, 0)",
+  "cuda_home": true,
+  "config_alias_for_python_loader": "qwen3_5_text -> qwen3_5",
+  "model_load_seconds": 2.183896212998661,
+  "scenarios": [
+    {
+      "scenario": "spanish_open",
+      "input_tokens": 148,
+      "first_text_seconds": 1.0629569289994834,
+      "elapsed_seconds": 1.2865382560012222,
+      "output_tokens": 32,
+      "output_tokens_per_second": 143.12375877838764,
+      "peak_mlx_memory_gb": 1.333384472,
+      "reply": "¡Qué bueno que quieras charlar! Hoy es un día difícil, pero no te preocupes, aquí estamos para escucharte. ¿Qué te pasa?",
+      "nonempty_without_reasoning_markup": true
+    },
+    {
+      "scenario": "english_open",
+      "input_tokens": 120,
+      "first_text_seconds": 0.18506497999987914,
+      "elapsed_seconds": 0.31398831399928895,
+      "output_tokens": 20,
+      "output_tokens_per_second": 155.17581000334593,
+      "peak_mlx_memory_gb": 1.333384472,
+      "reply": "Of course. I'm here to listen whenever you're ready. What's on your mind?",
+      "nonempty_without_reasoning_markup": true
+    },
+    {
+      "scenario": "spanish_note_followup",
+      "input_tokens": 203,
+      "first_text_seconds": 0.2980733069998678,
+      "elapsed_seconds": 0.5211239980017126,
+      "output_tokens": 34,
+      "output_tokens_per_second": 152.47019177575126,
+      "peak_mlx_memory_gb": 1.378256104,
+      "reply": "¡Qué bueno que te acuestas! Lo que más te gusta es tomar té. ¿Te gustaría que te traiga algo caliente para calentar el día?",
+      "nonempty_without_reasoning_markup": true
+    },
+    {
+      "scenario": "english_note_followup",
+      "input_tokens": 167,
+      "first_text_seconds": 0.24001372000202537,
+      "elapsed_seconds": 0.2690317970009346,
+      "output_tokens": 5,
+      "output_tokens_per_second": 172.84110399194805,
+      "peak_mlx_memory_gb": 1.378256104,
+      "reply": "I prefer tea.",
+      "nonempty_without_reasoning_markup": true
+    }
+  ],
+  "quality_review_required": true
+}

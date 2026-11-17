@@ -3,6 +3,8 @@ import UniformTypeIdentifiers
 
 struct MemoryView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @AppStorage("appearance") private var appearance = ChatAppearance.dark.rawValue
     @Bindable var chat: ChatController
     @State private var importing = false
     @State private var exporting = false
@@ -35,7 +37,7 @@ struct MemoryView: View {
                     ForEach(MemoryNote.allCases) { note in
                         NavigationLink(note.rawValue) {
                             ScrollView {
-                                Text(chat.memory[note].isEmpty ? tr("Nota vacía", "Empty note") : chat.memory[note])
+                                Text(verbatim: chat.memory[note].isEmpty ? tr("Nota vacía", "Empty note") : chat.memory[note])
                                     .frame(maxWidth: .infinity, alignment: .leading).padding()
                             }
                             .navigationTitle(note.rawValue)
@@ -87,9 +89,11 @@ struct MemoryView: View {
             )) {
                 Button(tr("Entendido", "OK")) { chat.errorMessage = nil }
             } message: {
-                Text(chat.errorMessage ?? "")
+                Text(verbatim: chat.errorMessage ?? "")
             }
         }
+        .tint(ChatPalette(scheme: ChatAppearance(rawValue: appearance)?.scheme ?? colorScheme).accent)
+        .preferredColorScheme(ChatAppearance(rawValue: appearance)?.scheme)
     }
 
     private func previewSection(_ title: String, changes: [MarkdownNoteChange], confirm: @escaping () -> Void) -> some View {
@@ -99,7 +103,7 @@ struct MemoryView: View {
                     Text(change.note.rawValue).bold()
                     Text(change.isNewFile ? tr("Archivo nuevo", "New file") : change.hasChanges ? tr("Se reemplazará", "Will be replaced") : tr("Sin cambios", "No changes"))
                         .foregroundStyle(.secondary)
-                    Text(String(change.replacementContent.prefix(400))).font(.caption).lineLimit(6)
+                    Text(verbatim: String(change.replacementContent.prefix(400))).font(.caption).lineLimit(6)
                 }
             }
             Button(tr("Confirmar los tres archivos", "Confirm all three files"), action: confirm)

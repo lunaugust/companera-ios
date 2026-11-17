@@ -4,4 +4,4 @@ product: Companera
 skipLSP: true
 infoPath: scripts/xtool-info.plist
 resources:
-  - Companera/ModelResources
+  - docs/kokoro-model-manifest.json

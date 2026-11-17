@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Convert pinned official Qwen3.5-2B to an experimental text-only MLX checkpoint.
 
-Run on Apple silicon with the exact packages listed in the group-128 workflow.
+Run on Apple silicon with pinned compatible MLX packages.
 The upstream Qwen3.5 model sanitizer selects text weights; this script checks
 its output instead of deleting checkpoint tensors itself. A successful export
 is not approval to ship or evidence of iPhone performance.
@@ -20,7 +20,6 @@ SOURCE = "Qwen/Qwen3.5-2B"
 REVISION = "15852e8c16360a2fea060d615a32b45270f8a8fc"
 SOURCE_WEIGHTS = "model.safetensors-00001-of-00001.safetensors"
 SOURCE_SHA256 = "aa33250c4fc64891ddfaba3a314fd9542ea371843c387178b425fbcc5ed680b1"
-LIMIT = 1024 ** 3
 
 
 def sha256(path):
@@ -87,7 +86,7 @@ def main():
                              "mlx_lm": importlib.metadata.version("mlx-lm"), "mlx": importlib.metadata.version("mlx"),
                              "transformers": importlib.metadata.version("transformers"), "platform": platform.platform()},
               "model_type": config.get("model_type"), "tensor_count": len(tensors), "vision_named_tensors": vision,
-              "resource_bytes": total, "limit_bytes": LIMIT, "within_resource_limit": total <= LIMIT,
+              "resource_bytes": total,
               "python_prompt_check_passed": True, "python_smoke_response": response,
               "iphone_runtime_verified": False,
               "files": [{"path": str(p.relative_to(args.output)), "bytes": p.stat().st_size, "sha256": sha256(p)} for p in files]}

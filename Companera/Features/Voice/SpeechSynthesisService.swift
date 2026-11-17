@@ -88,10 +88,14 @@ public final class NativeSpeechSynthesisService: NSObject, AVSpeechSynthesizerDe
     func speakReply(_ text: String, languageCode: String,
                     completion: @escaping @MainActor (SpeechPlaybackResult) -> Void) -> Bool {
         stop()
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return false }
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            completion(.failed)
+            return false
+        }
         playbackCompletion = completion
         guard speak(text, languageCode: languageCode) else {
             playbackCompletion = nil
+            completion(.failed)
             return false
         }
         return true

@@ -1,0 +1,15 @@
+{
+  "repository": "DreamFoundries/Qwen3.5-2B-8bit",
+  "revision": "3212227ea0c612279c75597e2045c29a34910218",
+  "source_repository": "Qwen/Qwen3.5-2B",
+  "source_revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+  "total_bytes": 2020105267,
+  "files": {
+    "model.safetensors": {"bytes": 2000043615, "sha256": "83b2de89f09d18522cdf9f7da4a5f6167deb42965dee405f805852e2f18de79d"},
+    "tokenizer.json": {"bytes": 19989325, "sha256": "06b9509352d2af50381ab2247e083b80d32d5c0aba91c272ca9ff729b6a0e523"},
+    "config.json": {"bytes": 2625, "sha256": "562a3d5264ec78616357528b4f8095de0d398ce0d25d462df978627c9de75bb0"},
+    "tokenizer_config.json": {"bytes": 1161, "sha256": "95c557768e6b88a7128befc7bfd3c7de50e5d51af9b8b33a9f4dee0e04f99679"},
+    "chat_template.jinja": {"bytes": 7755, "sha256": "273d8e0e683b885071fb17e08d71e5f2a5ddfb5309756181681de4f5a1822d80"},
+    "model.safetensors.index.json": {"bytes": 60786, "sha256": "d233c6e841b70f564703ddeb69fd6cd7bad07bc8f9974a8a47b9cf5b1edaa313"}
+  }
+}

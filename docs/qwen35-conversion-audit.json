@@ -1,0 +1,2451 @@
+{
+  "source_sha256": "aa33250c4fc64891ddfaba3a314fd9542ea371843c387178b425fbcc5ed680b1",
+  "candidate_sha256": "9f79af2758dd875fb08d29dc61408033869ef4602d035870181d1b918fb7de7a",
+  "variant": "legacy4",
+  "numpy_version": "2.5.4",
+  "quantization": {
+    "bits": 4,
+    "group_size": 64
+  },
+  "source_text_tensors": 320,
+  "candidate_text_tensors": 694,
+  "quantized_tensors": 187,
+  "unquantized_tensors": 133,
+  "quantized_weights_compared": 1881276416,
+  "unquantized_weights_compared": 548672,
+  "unexpected_candidate_tensors": [],
+  "missing_candidate_tensors": [],
+  "maximum_plain_error": 0.015625,
+  "maximum_quantized_relative_rmse": 0.12461619499590385,
+  "maximum_quantized_absolute_error": 0.038330078125,
+  "tensors": [
+    {
+      "tensor": "model.embed_tokens.weight",
+      "kind": "quantized",
+      "weights": 508559360,
+      "mean_absolute_error": 0.0012165748280529255,
+      "relative_rmse": 0.09681420267732738,
+      "max_absolute_error": 0.01300048828125
+    },
+    {
+      "tensor": "model.layers.0.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.0078125
+    },
+    {
+      "tensor": "model.layers.0.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.0.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.0.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.0.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0022023663677828154,
+      "relative_rmse": 0.09237694085231513,
+      "max_absolute_error": 0.01556396484375
+    },
+    {
+      "tensor": "model.layers.0.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0010867283288007457,
+      "relative_rmse": 0.10275994459150084,
+      "max_absolute_error": 0.00726318359375
+    },
+    {
+      "tensor": "model.layers.0.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0011423571775217068,
+      "relative_rmse": 0.09554513660589657,
+      "max_absolute_error": 0.026611328125
+    },
+    {
+      "tensor": "model.layers.0.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0011035625238203298,
+      "relative_rmse": 0.09523661452369858,
+      "max_absolute_error": 0.0213623046875
+    },
+    {
+      "tensor": "model.layers.0.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0029296875
+    },
+    {
+      "tensor": "model.layers.0.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0009380811200005168,
+      "relative_rmse": 0.09697133086372645,
+      "max_absolute_error": 0.0274658203125
+    },
+    {
+      "tensor": "model.layers.0.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006460949527299387,
+      "relative_rmse": 0.09277200931353605,
+      "max_absolute_error": 0.0201416015625
+    },
+    {
+      "tensor": "model.layers.0.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007759875648701252,
+      "relative_rmse": 0.09227795756492958,
+      "max_absolute_error": 0.0093994140625
+    },
+    {
+      "tensor": "model.layers.0.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006399783609517644,
+      "relative_rmse": 0.09204194867587677,
+      "max_absolute_error": 0.005401611328125
+    },
+    {
+      "tensor": "model.layers.0.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.1.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.1.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.1.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.1.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.1.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0018875226593877414,
+      "relative_rmse": 0.09884317631128842,
+      "max_absolute_error": 0.014404296875
+    },
+    {
+      "tensor": "model.layers.1.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.001229436401786188,
+      "relative_rmse": 0.10606128610968586,
+      "max_absolute_error": 0.00830078125
+    },
+    {
+      "tensor": "model.layers.1.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0011490074008942766,
+      "relative_rmse": 0.09358716126822497,
+      "max_absolute_error": 0.0166015625
+    },
+    {
+      "tensor": "model.layers.1.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0011264683567853984,
+      "relative_rmse": 0.09310388719286225,
+      "max_absolute_error": 0.0091552734375
+    },
+    {
+      "tensor": "model.layers.1.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0037841796875
+    },
+    {
+      "tensor": "model.layers.1.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0009487960955702115,
+      "relative_rmse": 0.09415270394181043,
+      "max_absolute_error": 0.038330078125
+    },
+    {
+      "tensor": "model.layers.1.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006340852567991237,
+      "relative_rmse": 0.09298567120204397,
+      "max_absolute_error": 0.01239013671875
+    },
+    {
+      "tensor": "model.layers.1.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007947822104118532,
+      "relative_rmse": 0.09227119919069157,
+      "max_absolute_error": 0.00726318359375
+    },
+    {
+      "tensor": "model.layers.1.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006339487316154635,
+      "relative_rmse": 0.09214127081960502,
+      "max_absolute_error": 0.005218505859375
+    },
+    {
+      "tensor": "model.layers.1.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.10.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.10.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.10.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.10.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.10.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0013792782189199215,
+      "relative_rmse": 0.09750237308183717,
+      "max_absolute_error": 0.00732421875
+    },
+    {
+      "tensor": "model.layers.10.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.001014992947546034,
+      "relative_rmse": 0.10535434932167076,
+      "max_absolute_error": 0.005462646484375
+    },
+    {
+      "tensor": "model.layers.10.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0012094808100295623,
+      "relative_rmse": 0.09609351607822451,
+      "max_absolute_error": 0.014404296875
+    },
+    {
+      "tensor": "model.layers.10.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0009394505653696379,
+      "relative_rmse": 0.09468632445398074,
+      "max_absolute_error": 0.0096435546875
+    },
+    {
+      "tensor": "model.layers.10.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.10.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.000905480269353315,
+      "relative_rmse": 0.09399329904926541,
+      "max_absolute_error": 0.032958984375
+    },
+    {
+      "tensor": "model.layers.10.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.000648068619161121,
+      "relative_rmse": 0.09414842573786157,
+      "max_absolute_error": 0.0113525390625
+    },
+    {
+      "tensor": "model.layers.10.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007082921722227348,
+      "relative_rmse": 0.09389530131319537,
+      "max_absolute_error": 0.01275634765625
+    },
+    {
+      "tensor": "model.layers.10.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.000694774153738187,
+      "relative_rmse": 0.09460962306954389,
+      "max_absolute_error": 0.00531005859375
+    },
+    {
+      "tensor": "model.layers.10.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.11.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.11.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006540416533411089,
+      "relative_rmse": 0.09424225073724055,
+      "max_absolute_error": 0.013427734375
+    },
+    {
+      "tensor": "model.layers.11.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007072248833856192,
+      "relative_rmse": 0.0943194397303014,
+      "max_absolute_error": 0.01171875
+    },
+    {
+      "tensor": "model.layers.11.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007025936812143271,
+      "relative_rmse": 0.09438716664062947,
+      "max_absolute_error": 0.005859375
+    },
+    {
+      "tensor": "model.layers.11.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.11.self_attn.k_norm.weight",
+      "kind": "unquantized",
+      "weights": 256,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.0078125
+    },
+    {
+      "tensor": "model.layers.11.self_attn.k_proj.weight",
+      "kind": "quantized",
+      "weights": 1048576,
+      "mean_absolute_error": 0.0009285688789776349,
+      "relative_rmse": 0.0971241146655283,
+      "max_absolute_error": 0.00811767578125
+    },
+    {
+      "tensor": "model.layers.11.self_attn.o_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0009479069556942235,
+      "relative_rmse": 0.09537072745154754,
+      "max_absolute_error": 0.0159912109375
+    },
+    {
+      "tensor": "model.layers.11.self_attn.q_norm.weight",
+      "kind": "unquantized",
+      "weights": 256,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.0078125
+    },
+    {
+      "tensor": "model.layers.11.self_attn.q_proj.weight",
+      "kind": "quantized",
+      "weights": 8388608,
+      "mean_absolute_error": 0.0009596721961953559,
+      "relative_rmse": 0.0961869708867719,
+      "max_absolute_error": 0.01434326171875
+    },
+    {
+      "tensor": "model.layers.11.self_attn.v_proj.weight",
+      "kind": "quantized",
+      "weights": 1048576,
+      "mean_absolute_error": 0.001221679232567996,
+      "relative_rmse": 0.09839425615007588,
+      "max_absolute_error": 0.0101318359375
+    },
+    {
+      "tensor": "model.layers.12.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.12.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.12.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.12.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.12.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0015794477208146418,
+      "relative_rmse": 0.09489769930477927,
+      "max_absolute_error": 0.009765625
+    },
+    {
+      "tensor": "model.layers.12.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0009458930192245418,
+      "relative_rmse": 0.10747347310589254,
+      "max_absolute_error": 0.005828857421875
+    },
+    {
+      "tensor": "model.layers.12.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0012937912007258358,
+      "relative_rmse": 0.09520881957162838,
+      "max_absolute_error": 0.015869140625
+    },
+    {
+      "tensor": "model.layers.12.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0009768616483159997,
+      "relative_rmse": 0.09495129088248563,
+      "max_absolute_error": 0.0130615234375
+    },
+    {
+      "tensor": "model.layers.12.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.12.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0008842148177938243,
+      "relative_rmse": 0.09436414943329888,
+      "max_absolute_error": 0.0135498046875
+    },
+    {
+      "tensor": "model.layers.12.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006580523776311617,
+      "relative_rmse": 0.094236338765019,
+      "max_absolute_error": 0.010498046875
+    },
+    {
+      "tensor": "model.layers.12.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007301927269416547,
+      "relative_rmse": 0.09488595348098636,
+      "max_absolute_error": 0.0133056640625
+    },
+    {
+      "tensor": "model.layers.12.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006973222278016498,
+      "relative_rmse": 0.0942975199511627,
+      "max_absolute_error": 0.009521484375
+    },
+    {
+      "tensor": "model.layers.12.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.13.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.13.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.13.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.13.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.13.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0013309380026385043,
+      "relative_rmse": 0.10074031946629904,
+      "max_absolute_error": 0.008056640625
+    },
+    {
+      "tensor": "model.layers.13.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0008878314744151794,
+      "relative_rmse": 0.11069126958974179,
+      "max_absolute_error": 0.004486083984375
+    },
+    {
+      "tensor": "model.layers.13.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0012343539601708004,
+      "relative_rmse": 0.09497832513840326,
+      "max_absolute_error": 0.0140380859375
+    },
+    {
+      "tensor": "model.layers.13.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0009587179481835434,
+      "relative_rmse": 0.09392605155532013,
+      "max_absolute_error": 0.013916015625
+    },
+    {
+      "tensor": "model.layers.13.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.13.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.000908790909053536,
+      "relative_rmse": 0.0940336508826799,
+      "max_absolute_error": 0.0191650390625
+    },
+    {
+      "tensor": "model.layers.13.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.000668743822563809,
+      "relative_rmse": 0.09428755913728479,
+      "max_absolute_error": 0.01171875
+    },
+    {
+      "tensor": "model.layers.13.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007445356494922978,
+      "relative_rmse": 0.09517392124160588,
+      "max_absolute_error": 0.01513671875
+    },
+    {
+      "tensor": "model.layers.13.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007032852961547734,
+      "relative_rmse": 0.09421519927750574,
+      "max_absolute_error": 0.00775146484375
+    },
+    {
+      "tensor": "model.layers.13.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.14.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.14.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.14.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.14.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.14.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.001325439193578859,
+      "relative_rmse": 0.10065999442036484,
+      "max_absolute_error": 0.0074462890625
+    },
+    {
+      "tensor": "model.layers.14.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.000892707005164084,
+      "relative_rmse": 0.10782380554222196,
+      "max_absolute_error": 0.00604248046875
+    },
+    {
+      "tensor": "model.layers.14.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.001249663081631924,
+      "relative_rmse": 0.09557284351347622,
+      "max_absolute_error": 0.0186767578125
+    },
+    {
+      "tensor": "model.layers.14.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0009948559568911698,
+      "relative_rmse": 0.09438872474369225,
+      "max_absolute_error": 0.00933837890625
+    },
+    {
+      "tensor": "model.layers.14.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.14.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0009302220029999404,
+      "relative_rmse": 0.09616656844759035,
+      "max_absolute_error": 0.017333984375
+    },
+    {
+      "tensor": "model.layers.14.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006947635021526145,
+      "relative_rmse": 0.09739851649333665,
+      "max_absolute_error": 0.01153564453125
+    },
+    {
+      "tensor": "model.layers.14.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0008150267014866078,
+      "relative_rmse": 0.09891580323416577,
+      "max_absolute_error": 0.0157470703125
+    },
+    {
+      "tensor": "model.layers.14.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007202779260087338,
+      "relative_rmse": 0.09530887466684536,
+      "max_absolute_error": 0.00921630859375
+    },
+    {
+      "tensor": "model.layers.14.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.15.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.15.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007272307650766316,
+      "relative_rmse": 0.09627212254836541,
+      "max_absolute_error": 0.0091552734375
+    },
+    {
+      "tensor": "model.layers.15.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0008498109942841116,
+      "relative_rmse": 0.09777623604875203,
+      "max_absolute_error": 0.0167236328125
+    },
+    {
+      "tensor": "model.layers.15.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007498908926216286,
+      "relative_rmse": 0.0943808565768441,
+      "max_absolute_error": 0.01275634765625
+    },
+    {
+      "tensor": "model.layers.15.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.15.self_attn.k_norm.weight",
+      "kind": "unquantized",
+      "weights": 256,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.0078125
+    },
+    {
+      "tensor": "model.layers.15.self_attn.k_proj.weight",
+      "kind": "quantized",
+      "weights": 1048576,
+      "mean_absolute_error": 0.0009401647080883313,
+      "relative_rmse": 0.098990596740428,
+      "max_absolute_error": 0.0087890625
+    },
+    {
+      "tensor": "model.layers.15.self_attn.o_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0011506557938777001,
+      "relative_rmse": 0.09660349943860619,
+      "max_absolute_error": 0.01202392578125
+    },
+    {
+      "tensor": "model.layers.15.self_attn.q_norm.weight",
+      "kind": "unquantized",
+      "weights": 256,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.15.self_attn.q_proj.weight",
+      "kind": "quantized",
+      "weights": 8388608,
+      "mean_absolute_error": 0.0010220295927251283,
+      "relative_rmse": 0.0950992309106477,
+      "max_absolute_error": 0.013916015625
+    },
+    {
+      "tensor": "model.layers.15.self_attn.v_proj.weight",
+      "kind": "quantized",
+      "weights": 1048576,
+      "mean_absolute_error": 0.0015322675485505578,
+      "relative_rmse": 0.11165519084017368,
+      "max_absolute_error": 0.0252685546875
+    },
+    {
+      "tensor": "model.layers.16.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.16.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.16.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.16.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.16.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.001562771914930039,
+      "relative_rmse": 0.10123771414741667,
+      "max_absolute_error": 0.008056640625
+    },
+    {
+      "tensor": "model.layers.16.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0010486501250852598,
+      "relative_rmse": 0.11232815543921125,
+      "max_absolute_error": 0.0147705078125
+    },
+    {
+      "tensor": "model.layers.16.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.001435307044363775,
+      "relative_rmse": 0.09601965144108304,
+      "max_absolute_error": 0.0174560546875
+    },
+    {
+      "tensor": "model.layers.16.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0010012067002370569,
+      "relative_rmse": 0.09407957574524797,
+      "max_absolute_error": 0.0108642578125
+    },
+    {
+      "tensor": "model.layers.16.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.003173828125
+    },
+    {
+      "tensor": "model.layers.16.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0009165013790615739,
+      "relative_rmse": 0.09813223703153402,
+      "max_absolute_error": 0.0191650390625
+    },
+    {
+      "tensor": "model.layers.16.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007134719247399336,
+      "relative_rmse": 0.09397398701864847,
+      "max_absolute_error": 0.013916015625
+    },
+    {
+      "tensor": "model.layers.16.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0009232266846053511,
+      "relative_rmse": 0.09612323181328393,
+      "max_absolute_error": 0.0162353515625
+    },
+    {
+      "tensor": "model.layers.16.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007468120888812612,
+      "relative_rmse": 0.0937849695532462,
+      "max_absolute_error": 0.005950927734375
+    },
+    {
+      "tensor": "model.layers.16.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.17.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.17.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.17.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.17.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.17.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0017262104954625102,
+      "relative_rmse": 0.10866598076351627,
+      "max_absolute_error": 0.0096435546875
+    },
+    {
+      "tensor": "model.layers.17.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0010763016623513977,
+      "relative_rmse": 0.11621385213682613,
+      "max_absolute_error": 0.006439208984375
+    },
+    {
+      "tensor": "model.layers.17.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0014625410242557941,
+      "relative_rmse": 0.09486776489425426,
+      "max_absolute_error": 0.0218505859375
+    },
+    {
+      "tensor": "model.layers.17.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0010103389556785566,
+      "relative_rmse": 0.09330346149310918,
+      "max_absolute_error": 0.00933837890625
+    },
+    {
+      "tensor": "model.layers.17.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.001953125
+    },
+    {
+      "tensor": "model.layers.17.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0008920125862083537,
+      "relative_rmse": 0.09781965590519744,
+      "max_absolute_error": 0.01348876953125
+    },
+    {
+      "tensor": "model.layers.17.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007087982415060499,
+      "relative_rmse": 0.09323589175818706,
+      "max_absolute_error": 0.01043701171875
+    },
+    {
+      "tensor": "model.layers.17.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0010073031418979638,
+      "relative_rmse": 0.09499156418669513,
+      "max_absolute_error": 0.019775390625
+    },
+    {
+      "tensor": "model.layers.17.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007435789635404857,
+      "relative_rmse": 0.09331577459558106,
+      "max_absolute_error": 0.00665283203125
+    },
+    {
+      "tensor": "model.layers.17.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.18.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.18.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.18.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.18.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.18.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0015981924825609894,
+      "relative_rmse": 0.10814989282528809,
+      "max_absolute_error": 0.0103759765625
+    },
+    {
+      "tensor": "model.layers.18.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.001063648381943949,
+      "relative_rmse": 0.11259899381265431,
+      "max_absolute_error": 0.0064697265625
+    },
+    {
+      "tensor": "model.layers.18.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.001512041313886348,
+      "relative_rmse": 0.09661060557394052,
+      "max_absolute_error": 0.0233154296875
+    },
+    {
+      "tensor": "model.layers.18.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.001029535830779131,
+      "relative_rmse": 0.09398589727465435,
+      "max_absolute_error": 0.0096435546875
+    },
+    {
+      "tensor": "model.layers.18.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.001953125
+    },
+    {
+      "tensor": "model.layers.18.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0008747750297625374,
+      "relative_rmse": 0.09825001212818588,
+      "max_absolute_error": 0.018798828125
+    },
+    {
+      "tensor": "model.layers.18.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007155745738710957,
+      "relative_rmse": 0.09304908558109821,
+      "max_absolute_error": 0.0147705078125
+    },
+    {
+      "tensor": "model.layers.18.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0010731289423860535,
+      "relative_rmse": 0.09403862839464436,
+      "max_absolute_error": 0.017822265625
+    },
+    {
+      "tensor": "model.layers.18.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007537280200367357,
+      "relative_rmse": 0.09301948614928235,
+      "max_absolute_error": 0.00885009765625
+    },
+    {
+      "tensor": "model.layers.18.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.19.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.19.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007350348551351157,
+      "relative_rmse": 0.09287349862331956,
+      "max_absolute_error": 0.01348876953125
+    },
+    {
+      "tensor": "model.layers.19.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0010528558644991813,
+      "relative_rmse": 0.09367436506116805,
+      "max_absolute_error": 0.017333984375
+    },
+    {
+      "tensor": "model.layers.19.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007607054955132059,
+      "relative_rmse": 0.0926867564813788,
+      "max_absolute_error": 0.00714111328125
+    },
+    {
+      "tensor": "model.layers.19.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.19.self_attn.k_norm.weight",
+      "kind": "unquantized",
+      "weights": 256,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.0078125
+    },
+    {
+      "tensor": "model.layers.19.self_attn.k_proj.weight",
+      "kind": "quantized",
+      "weights": 1048576,
+      "mean_absolute_error": 0.0009733344622628037,
+      "relative_rmse": 0.10810914630670718,
+      "max_absolute_error": 0.00860595703125
+    },
+    {
+      "tensor": "model.layers.19.self_attn.o_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.001393548147175315,
+      "relative_rmse": 0.09418251425980467,
+      "max_absolute_error": 0.0196533203125
+    },
+    {
+      "tensor": "model.layers.19.self_attn.q_norm.weight",
+      "kind": "unquantized",
+      "weights": 256,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.0078125
+    },
+    {
+      "tensor": "model.layers.19.self_attn.q_proj.weight",
+      "kind": "quantized",
+      "weights": 8388608,
+      "mean_absolute_error": 0.000998821833011039,
+      "relative_rmse": 0.0964415716241208,
+      "max_absolute_error": 0.0113525390625
+    },
+    {
+      "tensor": "model.layers.19.self_attn.v_proj.weight",
+      "kind": "quantized",
+      "weights": 1048576,
+      "mean_absolute_error": 0.0021389766613244543,
+      "relative_rmse": 0.12461619499590385,
+      "max_absolute_error": 0.029541015625
+    },
+    {
+      "tensor": "model.layers.2.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.2.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.2.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.2.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.2.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0016830420190672157,
+      "relative_rmse": 0.10132350387668801,
+      "max_absolute_error": 0.0106201171875
+    },
+    {
+      "tensor": "model.layers.2.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0011608791449191358,
+      "relative_rmse": 0.11324872553705058,
+      "max_absolute_error": 0.007080078125
+    },
+    {
+      "tensor": "model.layers.2.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0011822033218625398,
+      "relative_rmse": 0.09382114768475926,
+      "max_absolute_error": 0.0130615234375
+    },
+    {
+      "tensor": "model.layers.2.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0011507062528252066,
+      "relative_rmse": 0.09389910026043603,
+      "max_absolute_error": 0.0089111328125
+    },
+    {
+      "tensor": "model.layers.2.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.003662109375
+    },
+    {
+      "tensor": "model.layers.2.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0009502317336864343,
+      "relative_rmse": 0.0947992970959919,
+      "max_absolute_error": 0.02978515625
+    },
+    {
+      "tensor": "model.layers.2.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006202643682315552,
+      "relative_rmse": 0.0929296525928406,
+      "max_absolute_error": 0.0157470703125
+    },
+    {
+      "tensor": "model.layers.2.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0009514471441848214,
+      "relative_rmse": 0.0920879117291678,
+      "max_absolute_error": 0.0084228515625
+    },
+    {
+      "tensor": "model.layers.2.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006230447296255719,
+      "relative_rmse": 0.09263603831172448,
+      "max_absolute_error": 0.00738525390625
+    },
+    {
+      "tensor": "model.layers.2.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.20.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.20.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.20.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.20.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.20.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.001852826071342406,
+      "relative_rmse": 0.11072636618421577,
+      "max_absolute_error": 0.01104736328125
+    },
+    {
+      "tensor": "model.layers.20.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.001222352036194252,
+      "relative_rmse": 0.1127377688947232,
+      "max_absolute_error": 0.006744384765625
+    },
+    {
+      "tensor": "model.layers.20.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.001478735486196276,
+      "relative_rmse": 0.09857733386567258,
+      "max_absolute_error": 0.0218505859375
+    },
+    {
+      "tensor": "model.layers.20.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0010510376127901844,
+      "relative_rmse": 0.09435156886278008,
+      "max_absolute_error": 0.01226806640625
+    },
+    {
+      "tensor": "model.layers.20.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.001953125
+    },
+    {
+      "tensor": "model.layers.20.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0009038345465361662,
+      "relative_rmse": 0.09767120938779981,
+      "max_absolute_error": 0.0206298828125
+    },
+    {
+      "tensor": "model.layers.20.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007429989098210738,
+      "relative_rmse": 0.09238513935835944,
+      "max_absolute_error": 0.013671875
+    },
+    {
+      "tensor": "model.layers.20.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.001036503054692079,
+      "relative_rmse": 0.09304366410366756,
+      "max_absolute_error": 0.01513671875
+    },
+    {
+      "tensor": "model.layers.20.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.000776077169143346,
+      "relative_rmse": 0.09245156120436597,
+      "max_absolute_error": 0.0084228515625
+    },
+    {
+      "tensor": "model.layers.20.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.21.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.21.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.21.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.21.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.21.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0019506090492313888,
+      "relative_rmse": 0.11168874753042426,
+      "max_absolute_error": 0.01043701171875
+    },
+    {
+      "tensor": "model.layers.21.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0011206985030867145,
+      "relative_rmse": 0.11502902875388725,
+      "max_absolute_error": 0.0064697265625
+    },
+    {
+      "tensor": "model.layers.21.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0014390272151286025,
+      "relative_rmse": 0.09594861010997341,
+      "max_absolute_error": 0.02587890625
+    },
+    {
+      "tensor": "model.layers.21.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0010905290471290973,
+      "relative_rmse": 0.09332701780754969,
+      "max_absolute_error": 0.010986328125
+    },
+    {
+      "tensor": "model.layers.21.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.21.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0009508705014549784,
+      "relative_rmse": 0.09667899080391165,
+      "max_absolute_error": 0.0184326171875
+    },
+    {
+      "tensor": "model.layers.21.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.000759411353470243,
+      "relative_rmse": 0.0928619569239446,
+      "max_absolute_error": 0.01214599609375
+    },
+    {
+      "tensor": "model.layers.21.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.001058883916031618,
+      "relative_rmse": 0.09369570543368694,
+      "max_absolute_error": 0.024169921875
+    },
+    {
+      "tensor": "model.layers.21.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007951512772358506,
+      "relative_rmse": 0.09252940537562376,
+      "max_absolute_error": 0.0087890625
+    },
+    {
+      "tensor": "model.layers.21.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.22.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.0078125
+    },
+    {
+      "tensor": "model.layers.22.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.22.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.22.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.22.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0021473835845426947,
+      "relative_rmse": 0.11276964975646997,
+      "max_absolute_error": 0.016357421875
+    },
+    {
+      "tensor": "model.layers.22.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0012692206100837211,
+      "relative_rmse": 0.11360405898653295,
+      "max_absolute_error": 0.00848388671875
+    },
+    {
+      "tensor": "model.layers.22.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0013137191444535453,
+      "relative_rmse": 0.09592146862195988,
+      "max_absolute_error": 0.0201416015625
+    },
+    {
+      "tensor": "model.layers.22.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0011626035628541365,
+      "relative_rmse": 0.09554041603942402,
+      "max_absolute_error": 0.0130615234375
+    },
+    {
+      "tensor": "model.layers.22.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.22.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0010061506042476857,
+      "relative_rmse": 0.09720600442259755,
+      "max_absolute_error": 0.0228271484375
+    },
+    {
+      "tensor": "model.layers.22.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007655138685209572,
+      "relative_rmse": 0.09416593195446497,
+      "max_absolute_error": 0.01708984375
+    },
+    {
+      "tensor": "model.layers.22.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0010869918102477231,
+      "relative_rmse": 0.09462067059784025,
+      "max_absolute_error": 0.01806640625
+    },
+    {
+      "tensor": "model.layers.22.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0008164456031956232,
+      "relative_rmse": 0.09287310658162892,
+      "max_absolute_error": 0.009033203125
+    },
+    {
+      "tensor": "model.layers.22.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.23.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.23.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007618280338705883,
+      "relative_rmse": 0.09913845798522383,
+      "max_absolute_error": 0.0302734375
+    },
+    {
+      "tensor": "model.layers.23.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.001219009830356641,
+      "relative_rmse": 0.09533894839328795,
+      "max_absolute_error": 0.02587890625
+    },
+    {
+      "tensor": "model.layers.23.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0008914285062273742,
+      "relative_rmse": 0.09339099292289893,
+      "max_absolute_error": 0.0142822265625
+    },
+    {
+      "tensor": "model.layers.23.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.23.self_attn.k_norm.weight",
+      "kind": "unquantized",
+      "weights": 256,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.0078125
+    },
+    {
+      "tensor": "model.layers.23.self_attn.k_proj.weight",
+      "kind": "quantized",
+      "weights": 1048576,
+      "mean_absolute_error": 0.000966214560146561,
+      "relative_rmse": 0.1202563685357142,
+      "max_absolute_error": 0.01104736328125
+    },
+    {
+      "tensor": "model.layers.23.self_attn.o_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0013078399010414132,
+      "relative_rmse": 0.10754234285547222,
+      "max_absolute_error": 0.017333984375
+    },
+    {
+      "tensor": "model.layers.23.self_attn.q_norm.weight",
+      "kind": "unquantized",
+      "weights": 256,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.23.self_attn.q_proj.weight",
+      "kind": "quantized",
+      "weights": 8388608,
+      "mean_absolute_error": 0.0011057979495077276,
+      "relative_rmse": 0.0982361260332916,
+      "max_absolute_error": 0.015869140625
+    },
+    {
+      "tensor": "model.layers.23.self_attn.v_proj.weight",
+      "kind": "quantized",
+      "weights": 1048576,
+      "mean_absolute_error": 0.0018161399067644357,
+      "relative_rmse": 0.11483900965686432,
+      "max_absolute_error": 0.023681640625
+    },
+    {
+      "tensor": "model.layers.3.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.3.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006160349459742489,
+      "relative_rmse": 0.09266264762504958,
+      "max_absolute_error": 0.0128173828125
+    },
+    {
+      "tensor": "model.layers.3.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0008867106283048121,
+      "relative_rmse": 0.09236972450418511,
+      "max_absolute_error": 0.00897216796875
+    },
+    {
+      "tensor": "model.layers.3.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006303509941699847,
+      "relative_rmse": 0.09292967709255856,
+      "max_absolute_error": 0.00457763671875
+    },
+    {
+      "tensor": "model.layers.3.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.3.self_attn.k_norm.weight",
+      "kind": "unquantized",
+      "weights": 256,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.0078125
+    },
+    {
+      "tensor": "model.layers.3.self_attn.k_proj.weight",
+      "kind": "quantized",
+      "weights": 1048576,
+      "mean_absolute_error": 0.000980505527010317,
+      "relative_rmse": 0.0980455192655727,
+      "max_absolute_error": 0.008056640625
+    },
+    {
+      "tensor": "model.layers.3.self_attn.o_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0009343562367504638,
+      "relative_rmse": 0.09592274344448962,
+      "max_absolute_error": 0.0162353515625
+    },
+    {
+      "tensor": "model.layers.3.self_attn.q_norm.weight",
+      "kind": "unquantized",
+      "weights": 256,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.0078125
+    },
+    {
+      "tensor": "model.layers.3.self_attn.q_proj.weight",
+      "kind": "quantized",
+      "weights": 8388608,
+      "mean_absolute_error": 0.0012155694338520096,
+      "relative_rmse": 0.09396984686719694,
+      "max_absolute_error": 0.017333984375
+    },
+    {
+      "tensor": "model.layers.3.self_attn.v_proj.weight",
+      "kind": "quantized",
+      "weights": 1048576,
+      "mean_absolute_error": 0.0009511108226881726,
+      "relative_rmse": 0.09706461817313948,
+      "max_absolute_error": 0.00982666015625
+    },
+    {
+      "tensor": "model.layers.4.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.4.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.4.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.4.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.4.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0016666583652522604,
+      "relative_rmse": 0.10050559323838341,
+      "max_absolute_error": 0.00982666015625
+    },
+    {
+      "tensor": "model.layers.4.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0009797169575129772,
+      "relative_rmse": 0.11710790426657783,
+      "max_absolute_error": 0.0050048828125
+    },
+    {
+      "tensor": "model.layers.4.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0012664058321324575,
+      "relative_rmse": 0.09443028967521255,
+      "max_absolute_error": 0.0201416015625
+    },
+    {
+      "tensor": "model.layers.4.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.001065054214031082,
+      "relative_rmse": 0.09388271550800117,
+      "max_absolute_error": 0.010986328125
+    },
+    {
+      "tensor": "model.layers.4.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0037841796875
+    },
+    {
+      "tensor": "model.layers.4.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.000924267123097372,
+      "relative_rmse": 0.09538275682127267,
+      "max_absolute_error": 0.0283203125
+    },
+    {
+      "tensor": "model.layers.4.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.00062917331006603,
+      "relative_rmse": 0.09357458096826211,
+      "max_absolute_error": 0.0125732421875
+    },
+    {
+      "tensor": "model.layers.4.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.000874668258906089,
+      "relative_rmse": 0.09248904252949984,
+      "max_absolute_error": 0.011474609375
+    },
+    {
+      "tensor": "model.layers.4.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006393738787802405,
+      "relative_rmse": 0.09325854932003967,
+      "max_absolute_error": 0.006317138671875
+    },
+    {
+      "tensor": "model.layers.4.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.5.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.5.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.5.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.5.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.5.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0014775400909456948,
+      "relative_rmse": 0.09872428467170673,
+      "max_absolute_error": 0.009033203125
+    },
+    {
+      "tensor": "model.layers.5.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.000983413527507082,
+      "relative_rmse": 0.11438939607743356,
+      "max_absolute_error": 0.005340576171875
+    },
+    {
+      "tensor": "model.layers.5.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0012315739286808236,
+      "relative_rmse": 0.09431408431517914,
+      "max_absolute_error": 0.0157470703125
+    },
+    {
+      "tensor": "model.layers.5.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0010325891156507394,
+      "relative_rmse": 0.0937907976578185,
+      "max_absolute_error": 0.01092529296875
+    },
+    {
+      "tensor": "model.layers.5.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.5.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0009192198223456939,
+      "relative_rmse": 0.09518307393710528,
+      "max_absolute_error": 0.02197265625
+    },
+    {
+      "tensor": "model.layers.5.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006346204377945776,
+      "relative_rmse": 0.09340979049555566,
+      "max_absolute_error": 0.01239013671875
+    },
+    {
+      "tensor": "model.layers.5.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0008668631914559446,
+      "relative_rmse": 0.09256217945896472,
+      "max_absolute_error": 0.0091552734375
+    },
+    {
+      "tensor": "model.layers.5.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006527128929387751,
+      "relative_rmse": 0.09353931424652734,
+      "max_absolute_error": 0.005279541015625
+    },
+    {
+      "tensor": "model.layers.5.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.6.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.6.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.6.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.6.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.6.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0013608744932298578,
+      "relative_rmse": 0.10320583613021782,
+      "max_absolute_error": 0.00653076171875
+    },
+    {
+      "tensor": "model.layers.6.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0010980552456771875,
+      "relative_rmse": 0.11447516096180026,
+      "max_absolute_error": 0.00628662109375
+    },
+    {
+      "tensor": "model.layers.6.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.001189652248195799,
+      "relative_rmse": 0.09400245904978867,
+      "max_absolute_error": 0.01806640625
+    },
+    {
+      "tensor": "model.layers.6.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0010170623418961494,
+      "relative_rmse": 0.09352820275209993,
+      "max_absolute_error": 0.01116943359375
+    },
+    {
+      "tensor": "model.layers.6.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.6.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0009363279678226873,
+      "relative_rmse": 0.09470804055953301,
+      "max_absolute_error": 0.0146484375
+    },
+    {
+      "tensor": "model.layers.6.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006415763246349189,
+      "relative_rmse": 0.09394922968654004,
+      "max_absolute_error": 0.010498046875
+    },
+    {
+      "tensor": "model.layers.6.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0008458173388831059,
+      "relative_rmse": 0.09403696620228898,
+      "max_absolute_error": 0.010498046875
+    },
+    {
+      "tensor": "model.layers.6.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006701969952830253,
+      "relative_rmse": 0.09445778164021125,
+      "max_absolute_error": 0.00579833984375
+    },
+    {
+      "tensor": "model.layers.6.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.7.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.7.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.000645863018513404,
+      "relative_rmse": 0.09353928557001066,
+      "max_absolute_error": 0.0179443359375
+    },
+    {
+      "tensor": "model.layers.7.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007820729810188286,
+      "relative_rmse": 0.09290528188046857,
+      "max_absolute_error": 0.0096435546875
+    },
+    {
+      "tensor": "model.layers.7.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006833191652915832,
+      "relative_rmse": 0.09403855067427676,
+      "max_absolute_error": 0.005615234375
+    },
+    {
+      "tensor": "model.layers.7.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.7.self_attn.k_norm.weight",
+      "kind": "unquantized",
+      "weights": 256,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.7.self_attn.k_proj.weight",
+      "kind": "quantized",
+      "weights": 1048576,
+      "mean_absolute_error": 0.0009066198594762376,
+      "relative_rmse": 0.09785366192969412,
+      "max_absolute_error": 0.00775146484375
+    },
+    {
+      "tensor": "model.layers.7.self_attn.o_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0008793443608737074,
+      "relative_rmse": 0.09560263063418926,
+      "max_absolute_error": 0.0162353515625
+    },
+    {
+      "tensor": "model.layers.7.self_attn.q_norm.weight",
+      "kind": "unquantized",
+      "weights": 256,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.0078125
+    },
+    {
+      "tensor": "model.layers.7.self_attn.q_proj.weight",
+      "kind": "quantized",
+      "weights": 8388608,
+      "mean_absolute_error": 0.001016359756204265,
+      "relative_rmse": 0.09555427554381343,
+      "max_absolute_error": 0.0150146484375
+    },
+    {
+      "tensor": "model.layers.7.self_attn.v_proj.weight",
+      "kind": "quantized",
+      "weights": 1048576,
+      "mean_absolute_error": 0.000981494149600845,
+      "relative_rmse": 0.10213152185569664,
+      "max_absolute_error": 0.01019287109375
+    },
+    {
+      "tensor": "model.layers.8.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.8.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.8.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.8.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.8.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.001307551060563128,
+      "relative_rmse": 0.09746904434915471,
+      "max_absolute_error": 0.0084228515625
+    },
+    {
+      "tensor": "model.layers.8.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0008480314907046704,
+      "relative_rmse": 0.11080233410399962,
+      "max_absolute_error": 0.00543212890625
+    },
+    {
+      "tensor": "model.layers.8.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.001222824188146246,
+      "relative_rmse": 0.09466547166185264,
+      "max_absolute_error": 0.0162353515625
+    },
+    {
+      "tensor": "model.layers.8.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0009627851594859226,
+      "relative_rmse": 0.09375670286682132,
+      "max_absolute_error": 0.0167236328125
+    },
+    {
+      "tensor": "model.layers.8.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.8.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.0009020848660688998,
+      "relative_rmse": 0.09421747708494375,
+      "max_absolute_error": 0.01611328125
+    },
+    {
+      "tensor": "model.layers.8.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006423133355421291,
+      "relative_rmse": 0.09388117107512385,
+      "max_absolute_error": 0.01165771484375
+    },
+    {
+      "tensor": "model.layers.8.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007422447023305969,
+      "relative_rmse": 0.09309726496332262,
+      "max_absolute_error": 0.0115966796875
+    },
+    {
+      "tensor": "model.layers.8.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006838648309872572,
+      "relative_rmse": 0.09424117586817378,
+      "max_absolute_error": 0.0057373046875
+    },
+    {
+      "tensor": "model.layers.8.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.9.input_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.9.linear_attn.A_log",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.9.linear_attn.conv1d.weight",
+      "kind": "unquantized",
+      "weights": 24576,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.9.linear_attn.dt_bias",
+      "kind": "unquantized",
+      "weights": 16,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.0
+    },
+    {
+      "tensor": "model.layers.9.linear_attn.in_proj_a.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0014715321326548292,
+      "relative_rmse": 0.09830922063852134,
+      "max_absolute_error": 0.00927734375
+    },
+    {
+      "tensor": "model.layers.9.linear_attn.in_proj_b.weight",
+      "kind": "quantized",
+      "weights": 32768,
+      "mean_absolute_error": 0.0010597470947004695,
+      "relative_rmse": 0.10689444254957338,
+      "max_absolute_error": 0.00604248046875
+    },
+    {
+      "tensor": "model.layers.9.linear_attn.in_proj_qkv.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0011892498599373324,
+      "relative_rmse": 0.09482252072803354,
+      "max_absolute_error": 0.014404296875
+    },
+    {
+      "tensor": "model.layers.9.linear_attn.in_proj_z.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.000982518807433887,
+      "relative_rmse": 0.09460663566485558,
+      "max_absolute_error": 0.0098876953125
+    },
+    {
+      "tensor": "model.layers.9.linear_attn.norm.weight",
+      "kind": "unquantized",
+      "weights": 128,
+      "folded_norm_offset": false,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.layers.9.linear_attn.out_proj.weight",
+      "kind": "quantized",
+      "weights": 4194304,
+      "mean_absolute_error": 0.000868840592668535,
+      "relative_rmse": 0.09346409404179944,
+      "max_absolute_error": 0.01708984375
+    },
+    {
+      "tensor": "model.layers.9.mlp.down_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006494608052380369,
+      "relative_rmse": 0.09442805720877795,
+      "max_absolute_error": 0.01068115234375
+    },
+    {
+      "tensor": "model.layers.9.mlp.gate_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0007065575972108867,
+      "relative_rmse": 0.09412356138236784,
+      "max_absolute_error": 0.00921630859375
+    },
+    {
+      "tensor": "model.layers.9.mlp.up_proj.weight",
+      "kind": "quantized",
+      "weights": 12582912,
+      "mean_absolute_error": 0.0006938109112363866,
+      "relative_rmse": 0.09456659982578855,
+      "max_absolute_error": 0.0057373046875
+    },
+    {
+      "tensor": "model.layers.9.post_attention_layernorm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.00390625
+    },
+    {
+      "tensor": "model.norm.weight",
+      "kind": "unquantized",
+      "weights": 2048,
+      "folded_norm_offset": true,
+      "max_absolute_error": 0.015625
+    }
+  ],
+  "passed": true
+}

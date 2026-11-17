@@ -23,7 +23,14 @@ __pycache__/
 # Generated device-probe model resources
 Companera/ModelResources/*
 !Companera/ModelResources/.keep
+!Companera/ModelResources/KokoroRuntime-LICENSE.txt
 
 # Experimental Qwen3.5 probe resources
 Companera/Qwen35Resources/*
 !Companera/Qwen35Resources/.keep
+!Companera/Qwen35Resources/NOTICES.txt
+!Companera/Qwen35Resources/Qwen3.5-LICENSE.txt
+!Companera/Qwen35Resources/MLXSwift-LICENSE.txt
+!Companera/Qwen35Resources/MLXSwiftLM-LICENSE.txt
+!Companera/Qwen35Resources/SwiftTransformers-LICENSE.txt
+!Companera/Qwen35Resources/KokoroRuntime-LICENSE.txt

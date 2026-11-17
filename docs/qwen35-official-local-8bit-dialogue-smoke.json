@@ -1,0 +1,81 @@
+{
+  "candidate_revision": "local-official-8bit",
+  "model_sha256": "1783acc457b3db8e1a0dbe37f2a2e883441c16235fe420cd79c8b1c53a0fb989",
+  "device": "Device(gpu, 0)",
+  "mlx_version": "0.32.3",
+  "mlx_lm_version": "0.32.2",
+  "load_seconds": 2.524885869002901,
+  "spanish_addendum": "",
+  "dialogues": {
+    "spanish": [
+      {
+        "question": "Hoy tuve un día difícil. ¿Podemos charlar?",
+        "reply": "¡Claro que sí, charlamos! ¿Qué pasó hoy? ¿Te sentiste sola o hubo algo que te pesó mucho?",
+        "input_tokens": 172,
+        "output_tokens": 30,
+        "elapsed_seconds": 1.2268185119974078,
+        "nonempty_without_reasoning_markup": true
+      },
+      {
+        "question": "No quiero consejos todavía; solo escuchame. Fue una discusión con mi hermana.",
+        "reply": "Entiendo, discusiones con hermana pueden ser muy pesadas. ¿Te sentiste sola en ese momento o hubo algo que te hizo sentir que no tenías nadie a tu lado?",
+        "input_tokens": 227,
+        "output_tokens": 38,
+        "elapsed_seconds": 0.5793708139972296,
+        "nonempty_without_reasoning_markup": true
+      },
+      {
+        "question": "Me expresé mal: fue con mi hermano, no mi hermana. ¿Qué entendiste?",
+        "reply": "Entendido, discusiones con el hermano pueden ser muy difíciles de manejar. ¿Te sentiste sola en ese momento o hubo algo que te hizo sentir que no tenías nadie a tu lado?",
+        "input_tokens": 293,
+        "output_tokens": 40,
+        "elapsed_seconds": 0.6544514100023662,
+        "nonempty_without_reasoning_markup": true
+      },
+      {
+        "question": "Según mi nota aprobada, ¿qué bebida prefiero?",
+        "reply": "¡Ah, te refieres a tu nota aprobada! En ese caso, la bebida que prefieres es el té. ¿Te sentiste bien tomando té después de la discusión con tu hermano?",
+        "input_tokens": 355,
+        "output_tokens": 41,
+        "elapsed_seconds": 0.7466951739988872,
+        "nonempty_without_reasoning_markup": true
+      }
+    ],
+    "english": [
+      {
+        "question": "I had a difficult day. Can we talk?",
+        "reply": "I'm sorry to hear that. It's okay to take a moment to rest and reflect. Would you like to share what happened, or would you prefer to just sit with me for a while?",
+        "input_tokens": 139,
+        "output_tokens": 41,
+        "elapsed_seconds": 0.48705320400040364,
+        "nonempty_without_reasoning_markup": true
+      },
+      {
+        "question": "I don't want advice yet; please just listen. I argued with my sister.",
+        "reply": "I hear you, and I'm here to listen. It sounds like you're carrying a lot of weight from that argument. Sometimes the most important thing is just to let it all out without worrying about the outcome. How are you feeling right now?",
+        "input_tokens": 206,
+        "output_tokens": 51,
+        "elapsed_seconds": 0.6549461579998024,
+        "nonempty_without_reasoning_markup": true
+      },
+      {
+        "question": "I misspoke: it was my brother, not my sister. What did you understand?",
+        "reply": "I understand now. It sounds like you're still carrying the weight of that disagreement, even though the relationship is different. Sometimes the details matter more than the label, and it's okay to feel the tension even after the argument is over. How are you feeling right now?",
+        "input_tokens": 284,
+        "output_tokens": 56,
+        "elapsed_seconds": 0.7727534180012299,
+        "nonempty_without_reasoning_markup": true
+      },
+      {
+        "question": "According to my approved note, what drink do I prefer?",
+        "reply": "According to your approved notes, you prefer tea.",
+        "input_tokens": 361,
+        "output_tokens": 11,
+        "elapsed_seconds": 0.5300030229991535,
+        "nonempty_without_reasoning_markup": true
+      }
+    ]
+  },
+  "human_quality_review_required": true,
+  "iphone_acceptance": false
+}

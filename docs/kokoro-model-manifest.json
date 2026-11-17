@@ -1,0 +1,107 @@
+{
+  "repository": "aufklarer/Kokoro-82M-CoreML",
+  "revision": "d21aa979562ed8c0f4ff6b9e64807cef8e7a38e4",
+  "files": [
+    {
+      "path": "G2PDecoder.mlmodelc/analytics/coremldata.bin",
+      "bytes": 243,
+      "sha256": "dbf1767747fdc188222d467a45b04608b396c76c71db3abb18a5fb3680ef9827"
+    },
+    {
+      "path": "G2PDecoder.mlmodelc/coremldata.bin",
+      "bytes": 545,
+      "sha256": "607e960f19b4d9a30317a5a11869fcce84b300a909fcab2cc756c0d98e2dacd9"
+    },
+    {
+      "path": "G2PDecoder.mlmodelc/metadata.json",
+      "bytes": 3064,
+      "sha256": "e54e98484fd60d26f22fd3c4e7fe87b0d92a5d2de1f958cc3c4bb36d4ae06a44"
+    },
+    {
+      "path": "G2PDecoder.mlmodelc/model.mil",
+      "bytes": 19737,
+      "sha256": "fe647c598e0d9454d360b8ee49a59ae57ca147fc5330863ba84ccb90dce482ad"
+    },
+    {
+      "path": "G2PDecoder.mlmodelc/weights/weight.bin",
+      "bytes": 828030,
+      "sha256": "cbaeb4e743359f607ab161af0c6d8a817462fdaec622ee788ef8ef952c5f8214"
+    },
+    {
+      "path": "G2PEncoder.mlmodelc/analytics/coremldata.bin",
+      "bytes": 243,
+      "sha256": "cf7fbd7e7a65529b2d2bf3941e458a0ab6dff7a298bf48e205a1727c81c26a99"
+    },
+    {
+      "path": "G2PEncoder.mlmodelc/coremldata.bin",
+      "bytes": 398,
+      "sha256": "0f14d46ca9fd06c68b4717294575b2b99449e67d40b7a2c56f926bf05cd90b11"
+    },
+    {
+      "path": "G2PEncoder.mlmodelc/metadata.json",
+      "bytes": 2034,
+      "sha256": "c8e0cfd7f494ac1b3662ff8f1914b2b45f79ffb2791724cdc0576981996732e1"
+    },
+    {
+      "path": "G2PEncoder.mlmodelc/model.mil",
+      "bytes": 20392,
+      "sha256": "8c617e569f37286b056dad800d862dc145be9a95fa9ed43857bb646ba199d7da"
+    },
+    {
+      "path": "G2PEncoder.mlmodelc/weights/weight.bin",
+      "bytes": 694592,
+      "sha256": "6926bcd2827d21fec82839487b987e06f85fd8a6a5bb896bc4f6062461d014ec"
+    },
+    {
+      "path": "g2p_vocab.json",
+      "bytes": 1665,
+      "sha256": "295ed64b86c2820cd665b0602ae50c6947c0e82ac643082873e0be87dca282ce"
+    },
+    {
+      "path": "kokoro_5s.mlmodelc/analytics/coremldata.bin",
+      "bytes": 243,
+      "sha256": "44b885fee34be42cbdfa9dc5b187aa5e5025e08f87f953902f7c725c83411f23"
+    },
+    {
+      "path": "kokoro_5s.mlmodelc/coremldata.bin",
+      "bytes": 478,
+      "sha256": "30ddb81e4ad4808035f7e37a6e9c6bbaf64720769de074ea732a99c26bb2b37e"
+    },
+    {
+      "path": "kokoro_5s.mlmodelc/model.mil",
+      "bytes": 2212783,
+      "sha256": "da18c50b27bdb712c23ea5d1eee42b91c34528f1ace21749872c176f3b834c2f"
+    },
+    {
+      "path": "kokoro_5s.mlmodelc/weights/weight.bin",
+      "bytes": 324585344,
+      "sha256": "f74a5ee806a3a3111a86c7ac56268c6689f13c5761471307937281f5a23ee84f"
+    },
+    {
+      "path": "us_gold.json",
+      "bytes": 3001196,
+      "sha256": "8507f89840f0813b10cf584740942f58e9cc9ad3660e24088b442ab0a6b126be"
+    },
+    {
+      "path": "us_silver.json",
+      "bytes": 3105352,
+      "sha256": "ea0e1abca0c9b18fb0d3402034633a337154a3153e9a9f49f97d668c908e140c"
+    },
+    {
+      "path": "vocab_index.json",
+      "bytes": 2034,
+      "sha256": "433690ab1da1256639c00179e7961a9e9f50ec91077a9c0877107c14e04fb989"
+    },
+    {
+      "path": "voices/af_heart.json",
+      "bytes": 5517,
+      "sha256": "c00984469c315ee8709bebb8ea0bd8321eae2d952f6db7c6214d660028d01ed2"
+    },
+    {
+      "path": "voices/ef_dora.json",
+      "bytes": 5523,
+      "sha256": "1447aadcde20431870fa7ddcdbbc9b64057c3a034675ecc92e6d7aa09df5ea87"
+    }
+  ],
+  "total_bytes": 334489413
+}

@@ -76,9 +76,133 @@ private final class ModelStub: ChatModel {
 }
 
 @MainActor
+private final class DownloadableModelStub: DownloadableChatModel {
+    var installed = false
+    var initialError: LocalModelError?
+    var installs = 0
+    var gate: CheckedContinuation<Void, Never>?
+    func load() async throws {
+        if !installed, let initialError { throw initialError }
+        if !installed { throw LocalModelError.notDownloaded }
+    }
+    func install(status: @escaping @MainActor (String) -> Void) async throws {
+        installs += 1
+        status("Descargando modelo: 50%")
+        await withCheckedContinuation { gate = $0 }
+        installed = true
+    }
+    func generate(_ request: ChatRequest, onPartial: @MainActor (String) -> Void) async throws -> String {
+        "Respuesta"
+    }
+}
+
+@Test @MainActor func invalidDownloadedModelOffersVerifiedRedownload() async {
+    let model = DownloadableModelStub()
+    model.initialError = .invalidDownloadedResources
+    let chat = ChatController(model: model, speechInput: InputStub(), speechOutput: OutputStub())
+    chat.language = .english
+    await chat.start()
+    #expect(chat.needsModelDownload)
+    #expect(chat.errorMessage == "The downloaded model failed verification. Download it again.")
+    let install = Task { await chat.installModel() }
+    while model.gate == nil { await Task.yield() }
+    model.gate?.resume()
+    await install.value
+    #expect(chat.isModelReady)
+    #expect(!chat.needsModelDownload)
+}
+
+@Test @MainActor func downloadedChatModelStartsOnceAndEnablesConversation() async {
+    let model = DownloadableModelStub()
+    let chat = ChatController(model: model, speechInput: InputStub(), speechOutput: OutputStub())
+    await chat.start()
+    #expect(chat.needsModelDownload)
+    #expect(!chat.isModelReady)
+    let first = Task { await chat.installModel() }
+    while model.gate == nil { await Task.yield() }
+    #expect(chat.isModelLoading)
+    #expect(chat.status == "Descargando modelo: 50%")
+    let second = Task { await chat.installModel() }
+    await second.value
+    #expect(model.installs == 1)
+    model.gate?.resume()
+    await first.value
+    #expect(chat.isModelReady)
+    #expect(!chat.needsModelDownload)
+    #expect(!chat.isModelLoading)
+}
+
+@MainActor
 private final class OutputStub: SpeechOutput {
     func stop() {}
     func speakReply(_ text: String, languageCode: String) -> Bool { true }
+}
+
+@MainActor
+private final class DownloadableOutputStub: DownloadableVoiceOutput {
+    var isVoiceModelReady = false
+    var installs = 0
+    var installError: Error?
+    var gate: CheckedContinuation<Void, Never>?
+    func prepareInstalled() async { }
+    func installVoiceModel(progress: @escaping @MainActor (VoiceModelPreparationUpdate) -> Void) async throws {
+        installs += 1
+        progress(.downloading(0.5))
+        await withCheckedContinuation { gate = $0 }
+        if let installError { throw installError }
+        progress(.verifying)
+        progress(.preparing)
+        isVoiceModelReady = true
+    }
+    func isAvailable(languageCode: String) -> Bool { true }
+    func stop() { }
+    func speakReply(_ text: String, languageCode: String) -> Bool { true }
+    func speakReply(_ text: String, languageCode: String,
+                    completion: @escaping @MainActor (SpeechPlaybackResult) -> Void) -> Bool { true }
+}
+
+private enum VoiceInstallStubError: Error, ConversationErrorDescription {
+    case failed
+    func description(for language: ConversationLanguage) -> String {
+        language == .spanish ? "Falta un archivo." : "A file is missing."
+    }
+}
+
+@Test @MainActor func kokoroInstallIsSingleAndLocalized() async {
+    let output = DownloadableOutputStub()
+    let chat = ChatController(model: ModelStub(), speechInput: InputStub(), speechOutput: output)
+    chat.language = .english
+    let first = Task { await chat.installVoiceModel() }
+    while output.gate == nil { await Task.yield() }
+    #expect(chat.voiceModelStatus == "Downloading Kokoro: 50%")
+    chat.language = .spanish
+    #expect(chat.voiceModelStatus == "Descargando Kokoro: 50%")
+    chat.language = .english
+    let second = Task { await chat.installVoiceModel() }
+    await second.value
+    #expect(output.installs == 1)
+    output.gate?.resume()
+    await first.value
+    #expect(!chat.isVoiceModelInstalling)
+    #expect(chat.isVoiceModelReady)
+    #expect(chat.voiceModelStatus == "Kokoro ready for offline use.")
+    chat.language = .spanish
+    #expect(chat.voiceModelStatus == "Kokoro listo para usar sin conexión.")
+}
+
+@Test @MainActor func kokoroInstallFailureRelocalizes() async {
+    let output = DownloadableOutputStub()
+    output.installError = VoiceInstallStubError.failed
+    let chat = ChatController(model: ModelStub(), speechInput: InputStub(), speechOutput: output)
+    chat.language = .english
+    let install = Task { await chat.installVoiceModel() }
+    while output.gate == nil { await Task.yield() }
+    output.gate?.resume()
+    await install.value
+    #expect(!chat.isVoiceModelReady)
+    #expect(chat.voiceModelStatus == "Couldn't install Kokoro: A file is missing.")
+    chat.language = .spanish
+    #expect(chat.voiceModelStatus == "No se pudo instalar Kokoro: Falta un archivo.")
 }
 
 @MainActor
@@ -370,6 +494,23 @@ private struct SystemTapInvocation: @unchecked Sendable {
     #expect(voice.resume().isEmpty)
 }
 
+@Test func voiceMuteDuringFinalizationFinishesReplyThenStaysMuted() {
+    var voice = VoiceConversationMachine()
+    guard case .startCapture(let capture) = voice.begin().first else { Issue.record("missing capture"); return }
+    _ = voice.captureStarted(capture)
+    voice.recognized("question", isFinal: true, operation: capture)
+    _ = voice.finishTurn(operation: capture)
+    #expect(voice.setMuted(true).isEmpty)
+    #expect(voice.state == .finishingTurn)
+    guard case .generate(let text, let generation) = voice.captureFinished(capture).first else { Issue.record("missing generation"); return }
+    #expect(text == "question")
+    guard case .speak(_, let playback) = voice.generated("reply", operation: generation).first else { Issue.record("missing playback"); return }
+    #expect(voice.playbackFinished(playback).isEmpty)
+    #expect(voice.state == .muted)
+    #expect(voice.setMuted(false).count == 1)
+    #expect(voice.state == .preparing)
+}
+
 @Test func voiceEmptyTurnAndStartupFailure() {
     var voice = VoiceConversationMachine()
     guard case .startCapture(let capture) = voice.begin().first else { Issue.record("missing capture"); return }
@@ -424,6 +565,7 @@ private struct SystemTapInvocation: @unchecked Sendable {
         return true
     }
     func finish() { let callback = completion; completion = nil; callback?(.finished) }
+    func fail() { let callback = completion; completion = nil; callback?(.failed) }
 }
 
 @MainActor private final class VoiceInputStub: SpeechInput {
@@ -486,6 +628,50 @@ private struct SystemTapInvocation: @unchecked Sendable {
     #expect(voice.state == .ended)
 }
 
+@Test @MainActor func coordinatorMuteWhileFinishingPreservesAcceptedTurn() async {
+    let input = VoiceInputStub()
+    let output = VoiceOutputStub()
+    var submitted: [String] = []
+    let voice = VoiceConversationCoordinator(input: input, output: output, language: .englishUnitedStates,
+        generate: { text in submitted.append(text); return "Reply" }, cancelGeneration: {})
+    voice.start()
+    while input.sessions.isEmpty || voice.state != .listening { await Task.yield() }
+    let session = input.sessions[0]
+    session.pauseFinish = true
+    session.continuation.yield(.transcript(text: "Keep this turn", isFinal: true))
+    while voice.transcript != "Keep this turn" { await Task.yield() }
+    voice.finishTurn()
+    while session.finishGate == nil { await Task.yield() }
+    voice.setMuted(true)
+    #expect(voice.state == .finishingTurn)
+    #expect(!session.cancelled)
+    session.finishGate?.resume()
+    while voice.state != .speaking { await Task.yield() }
+    #expect(submitted == ["Keep this turn"])
+    output.finish()
+    #expect(voice.state == .muted)
+    #expect(input.sessions.count == 1)
+    voice.end()
+}
+
+@Test @MainActor func coordinatorPlaybackFailureStopsHandsFreeLoop() async {
+    let input = VoiceInputStub()
+    let output = VoiceOutputStub()
+    let voice = VoiceConversationCoordinator(input: input, output: output, language: .englishUnitedStates,
+        generate: { _ in "Reply" }, cancelGeneration: {})
+    voice.start()
+    while input.sessions.isEmpty || voice.state != .listening { await Task.yield() }
+    input.sessions[0].continuation.yield(.transcript(text: "Question", isFinal: true))
+    while voice.transcript != "Question" { await Task.yield() }
+    voice.finishTurn()
+    while voice.state != .speaking { await Task.yield() }
+    output.fail()
+    #expect(voice.state == .failed)
+    #expect(voice.errorMessage != nil)
+    #expect(input.sessions.count == 1)
+    voice.end()
+}
+
 @Test @MainActor func coordinatorStartupFailureCanBeRetried() async {
     let input = VoiceInputStub()
     input.startError = SpeechServiceError.microphonePermissionDenied
@@ -495,10 +681,28 @@ private struct SystemTapInvocation: @unchecked Sendable {
     while voice.state == .preparing { await Task.yield() }
     #expect(voice.state == .failed)
     #expect(voice.errorMessage != nil)
+    #expect(!voice.needsSpeechAssets)
     input.startError = nil
     voice.start()
     while voice.state == .preparing { await Task.yield() }
     #expect(voice.state == .listening)
+    voice.end()
+}
+
+@Test @MainActor func coordinatorOffersAssetInstallationOnlyForMissingAssets() async {
+    let input = VoiceInputStub()
+    input.startError = SpeechServiceError.speechAssetsNotInstalled("en-US")
+    let voice = VoiceConversationCoordinator(input: input, output: VoiceOutputStub(), language: .englishUnitedStates,
+        generate: { _ in nil }, cancelGeneration: {})
+    voice.start()
+    while voice.state == .preparing { await Task.yield() }
+    #expect(voice.state == .failed)
+    #expect(voice.needsSpeechAssets)
+    input.startError = nil
+    voice.start(installMissingAssets: true)
+    while voice.state == .preparing { await Task.yield() }
+    #expect(voice.state == .listening)
+    #expect(!voice.needsSpeechAssets)
     voice.end()
 }
 
@@ -583,6 +787,21 @@ private struct SystemTapInvocation: @unchecked Sendable {
     voice.end()
 }
 
+@Test @MainActor func coordinatorIgnoresDuplicateStartDuringActiveSession() async {
+    let input = VoiceInputStub()
+    let output = VoiceOutputStub()
+    let voice = VoiceConversationCoordinator(input: input, output: output, language: .englishUnitedStates,
+        generate: { _ in "Reply" }, cancelGeneration: {})
+    voice.start()
+    while input.sessions.isEmpty || voice.state != .listening { await Task.yield() }
+    output.available = false
+    voice.start(installMissingAssets: true)
+    #expect(voice.state == .listening)
+    #expect(voice.errorMessage == nil)
+    #expect(input.sessions.count == 1)
+    voice.end()
+}
+
 @Test @MainActor func coordinatorEndDuringStartupCancelsLateSession() async {
     let input = InputStub()
     let output = VoiceOutputStub()
@@ -609,12 +828,51 @@ private struct SystemTapInvocation: @unchecked Sendable {
     while voice.transcript != "Hello" { await Task.yield() }
     voice.finishTurn()
     while gate.continuation == nil { await Task.yield() }
-    voice.end()
+    #expect(voice.recoverableTranscript.isEmpty)
+    let recovered = voice.endAndRecoverTranscript()
+    #expect(recovered == "Hello")
+    #expect(voice.recoverableTranscript == "Hello")
     gate.continuation?.resume(returning: "late reply")
     for _ in 0..<10 { await Task.yield() }
     #expect(voice.state == .ended)
     #expect(output.spoken.isEmpty)
     #expect(input.sessions.count == 1)
+}
+
+@Test @MainActor func coordinatorInterruptedGenerationRetainsTranscript() async {
+    let input = VoiceInputStub()
+    let gate = VoiceGenerationGate()
+    let voice = VoiceConversationCoordinator(input: input, output: VoiceOutputStub(), language: .englishUnitedStates,
+        generate: { _ in await gate.generate() }, cancelGeneration: {})
+    voice.start()
+    while input.sessions.isEmpty || voice.state != .listening { await Task.yield() }
+    input.sessions[0].continuation.yield(.transcript(text: "Keep this question", isFinal: true))
+    while voice.transcript != "Keep this question" { await Task.yield() }
+    voice.finishTurn()
+    while gate.continuation == nil { await Task.yield() }
+    voice.interruptSession()
+    #expect(voice.recoverableTranscript == "Keep this question")
+    gate.continuation?.resume(returning: "late reply")
+    for _ in 0..<10 { await Task.yield() }
+    #expect(voice.state == .interrupted)
+    voice.end()
+}
+
+@Test @MainActor func coordinatorEmptyGeneratedReplyFailsAndRetainsTranscript() async {
+    let input = VoiceInputStub()
+    let output = VoiceOutputStub()
+    let voice = VoiceConversationCoordinator(input: input, output: output, language: .englishUnitedStates,
+        generate: { _ in "  " }, cancelGeneration: {})
+    voice.start()
+    while input.sessions.isEmpty || voice.state != .listening { await Task.yield() }
+    input.sessions[0].continuation.yield(.transcript(text: "Question", isFinal: true))
+    while voice.transcript != "Question" { await Task.yield() }
+    voice.finishTurn()
+    while voice.state != .failed { await Task.yield() }
+    #expect(voice.recoverableTranscript == "Question")
+    #expect(voice.errorMessage != nil)
+    #expect(output.spoken.isEmpty)
+    voice.end()
 }
 
 @Test @MainActor func submittedVoiceTurnPreservesTypedDraftAndSharesHistory() async {
@@ -643,6 +901,24 @@ private struct SystemTapInvocation: @unchecked Sendable {
     #expect(result.removedExchanges == 1)
     #expect(!result.noteShortened)
     #expect(result.tokenCount <= Qwen35ContextBudget.inputLimit)
+}
+
+@Test func qwen35DiagnosticUsesTheChatSystemPrompt() throws {
+    for (instructions, heading) in [
+        (CompanionPrompt.spanish, CompanionPrompt.spanishNotesHeading),
+        (CompanionPrompt.english, CompanionPrompt.englishNotesHeading),
+    ] {
+        let note = "Prefiero tomar té."
+        let budget = try Qwen35ContextBudget.fit(instructions: instructions, note: note, history: [],
+                                                  question: "¿Qué prefiero?", noteHeading: heading) {
+            system, _, latest in system.utf8.count + latest.utf8.count
+        }
+        var request = ChatRequest(instructions: instructions,
+                                  approvedNotes: [ApprovedNote(name: "Perfil.md", text: note)],
+                                  history: [], latestMessage: "¿Qué prefiero?")
+        request.notesHeading = heading
+        #expect(budget.system == request.sessionInstructions)
+    }
 }
 
 @Test func qwen35BudgetReducesNotesOnlyAfterHistoryAndRejectsOversizedQuestion() throws {

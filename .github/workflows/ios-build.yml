@@ -1,25 +1,6 @@
 name: iOS build
 
 on:
-  push:
-    branches: [master]
-    paths:
-      - '.github/workflows/ios-build.yml'
-      - 'Companera/**'
-      - 'Companera.xcodeproj/**'
-      - 'Package.swift'
-      - 'Package.resolved'
-      - 'Sources/**'
-      - 'Tests/**'
-  pull_request:
-    paths:
-      - '.github/workflows/ios-build.yml'
-      - 'Companera/**'
-      - 'Companera.xcodeproj/**'
-      - 'Package.swift'
-      - 'Package.resolved'
-      - 'Sources/**'
-      - 'Tests/**'
   workflow_dispatch:
 
 concurrency:

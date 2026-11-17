@@ -1,6 +1,6 @@
 # Implementation Tasks
 
-Workstreams for the native iOS rebuild. Tasks marked **blocked** depend on a Mac with Xcode 27 and a supported iPhone; this Linux workspace cannot build or run the app locally. The connected GitHub Xcode runner can compile and export on macOS.
+Workstreams for the native iOS rebuild. This Linux workspace runs portable Swift tests and local unsigned iPhone builds with xtool. Device acceptance still depends on the owner's iPhone. Do not start GitHub Actions runs; the owner's included minutes are exhausted.
 
 ## Phase 0 — Feasibility gate
 
@@ -50,11 +50,14 @@ Workstreams for the native iOS rebuild. Tasks marked **blocked** depend on a Mac
 
 ## UI refresh and Qwen3.5 migration
 
+The integrated Qwen3.5/Kokoro candidate was installed with iLoader, and the owner reported on November 17 that everything works as expected. The default app now uses Qwen3.5 and downloads verified weights after installation. Exact device metrics and individual scenario results remain open. The Qwen2.5 commit `ca6b03f` is the rollback reference.
+
 - [ ] Complete [the UI and Qwen3.5 plan](docs/UI-AND-QWEN35-PLAN.md), including accessibility, localization and device review.
-- [ ] Validate ten consecutive hands-free turns in each language, including interruption, empty input, mute, backgrounding, and stopping in each state. The initial coordinator and native service integration build and pass portable tests; real-device behavior remains unverified.
-- [ ] Measure and evaluate the separately built Qwen3.5 2B diagnostic. The current text-only candidate exceeds the 1 GiB limit; its prompt and iPhone behavior remain unverified. See [probe evidence](docs/QWEN35-PROBE.md). Keep Qwen2.5 as the shipping model until all gates pass and any size-budget decision is explicit.
+- [ ] Validate ten consecutive hands-free turns in each language, including interruption, empty input, mute, backgrounding, and stopping in each state. The initial coordinator and native service integration build and pass portable tests; an [integrated Qwen3.5/Kokoro test IPA](docs/QWEN35-INTEGRATED-DEVICE-TEST.md) builds locally, but real-device behavior remains unverified.
+- [ ] Measure and evaluate the Qwen3.5 2B diagnostic. The owner removed the 1 GiB limit and chose a pinned, checksummed model download after installation. The current 8-bit text-only snapshot is 2,020,105,267 bytes; full tensor audit, local Python/Swift tokenizer validation and short Linux GPU inference passed. A [local inference IPA](docs/QWEN35-INFERENCE-DEVICE-TEST.md) and separate [download-only IPA](docs/QWEN35-DOWNLOAD-DEVICE-TEST.md) are ready for owner iPhone testing. iPhone MLX inference, memory, thermals and voice behavior remain unverified. See [probe evidence](docs/QWEN35-PROBE.md). The owner accepted the integrated candidate overall; quantitative device readings have not been provided.
+- [ ] Validate optional Kokoro speech on the iPhone. The pinned 334,489,413-byte English/Spanish CoreML asset set passed local SHA-256 verification. A local iPhone build includes the downloader and speech service with Apple voice fallback; pronunciation, playback interruption, memory, thermals, and combined Qwen use remain unverified. See [Kokoro evidence](docs/KOKORO-FEASIBILITY.md).
 - [ ] Deliver an accepted, commit-labeled IPA and measured comparison; do not mark T7 complete on CI evidence alone.
 
 ## Environment limitation
 
-The current workspace host is Linux and has no `xcodebuild`, Swift compiler, or Xcode. The connected GitHub Xcode runner handles build, export, and simulator checks. On-device acceptance still requires the owner's iPhone.
+The current workspace host is Linux and has Swift 6.4.2 plus an iOS SDK for local `xtool` compilation, but no `xcodebuild` or Xcode. Portable tests and a local unsigned build passed on November 12. On-device acceptance still requires the owner's iPhone.

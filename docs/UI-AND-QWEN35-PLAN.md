@@ -1,12 +1,12 @@
 # Compañera UI refresh and Qwen3.5 2B migration
 
-Planning proposal — November 11, 2026. No application or model changes are implemented by this document.
+Implementation plan — started November 11, 2026. The owner reported a successful integrated iPhone test on November 17 and authorized release; quantitative readings remain unrecorded. Current evidence and remaining work are tracked in [execution status](UI-AND-QWEN35-EXECUTION.md).
 
 ## Direction and scope
 
 Use the supplied Locally screenshots as references for spacious chat, restrained controls, and an immersive voice experience. Give Compañera its own identity through warm charcoal, sage accents, a smaller app-led header, and a soft voice halo. The owner selected **hands-free conversation**: listen → detect the end of a turn → respond aloud → listen again.
 
-Target Qwen/Qwen3.5-2B as the replacement for the bundled Qwen2.5 1.5B Instruct model. Keep inference on-device, approved Markdown memory, Spanish Rioplatense/English, and ephemeral conversation history. Treat model feasibility and voice reliability as release gates.
+Target Qwen/Qwen3.5-2B as the replacement for the bundled Qwen2.5 1.5B Instruct model. Download pinned and checksummed model files from Hugging Face after installation; keep inference on-device, approved Markdown memory, Spanish Rioplatense/English, and ephemeral conversation history. Treat model feasibility and voice reliability as release gates.
 
 ## Screens and interactions
 
@@ -53,22 +53,22 @@ Extend `SpeechInput` events with audio activity/end-of-turn signals and `SpeechO
 
 ### Feasibility sequence
 
-1. Check whether a maintained Core AI recipe **and Swift runtime** support the complete Qwen3.5 text architecture on iOS. If they do, probe that path first. Otherwise, use a pinned MLX Swift version and a compatible 4-bit text checkpoint/conversion behind the existing `ChatModel` interface. Prefer this supported runtime route over authoring a custom Core AI architecture for the UI refresh.
+1. Check whether a maintained Core AI recipe **and Swift runtime** support the complete Qwen3.5 text architecture on iOS. If they do, probe that path first. Otherwise, use a pinned MLX Swift version and a compatible quantized text checkpoint/conversion behind the existing `ChatModel` interface. The earlier 4-bit local candidate gave weak Spanish sample answers; the current 8-bit candidate requires iPhone validation. Prefer this supported runtime route over authoring a custom Core AI architecture for the UI refresh.
 2. Record exact source and quantized model revisions, tokenizer/chat-template versions, runtime revision, checksums, licenses, and conversion instructions. Verify text-only conversion properly omits unused vision weights and remains compatible; do not strip checkpoint files blindly.
 3. Use the model’s chat template with system instructions, approved reference notes, completed exchanges, and the latest message exactly once. Start with thinking disabled through the supported template option; verify the rendered prompt. Do not rely on `/nothink` as an instruction. Keep reasoning delimiters and non-answer output out of chat and speech.
 4. Start with an app context budget of 4,096 tokens and 512 output tokens. Validate model-specific tokenization and role overhead; prefer exact tokenizer accounting when provided by the runtime. Preserve the latest question and remove oldest complete exchanges before reducing note excerpts. The model’s advertised context is not an iPhone memory budget.
 5. Measure model resources, installed app and IPA sizes, first launch and subsequent load, first-answer latency, output speed, peak process memory, and thermal behavior on the owner’s iPhone 15 Pro. Compare bilingual follow-ups and memory adherence against the existing model. Test airplane mode and combined model/speech use.
-6. Keep the existing 1 GiB resource target visible. Two billion weights at four bits already require approximately 1 GB before metadata and mixed-precision overhead; fitting the current cap is uncertain. If the measured candidate exceeds it, present the exact size and runtime results for a concrete size-budget decision before replacing the shipping model. Do not silently select a smaller model or change the gate.
-7. After the candidate passes, update adapter loading, model metadata, device/probe projects, resource packaging, licenses, artifact references, and model-size validation together. If selecting MLX, replace Core AI-specific `.aimodel` validation with checks appropriate to its files. Avoid bundling both full models in the final app.
+6. Record exact downloaded model, app, and IPA sizes. The owner removed the 1 GiB resource limit on November 12, 2026, so size alone no longer rejects the 2B candidate. Still measure storage use and device performance before replacing the shipping model.
+7. After the candidate passes, update adapter loading, model metadata, device/probe projects, pinned download manifest, licenses, and artifact references together. Verify downloaded files before loading and provide retry and offline-ready states. The final IPA should not bundle either full model.
 
 The official model card notes possible thinking loops for the 2B variant. Non-thinking mode, generation cancellation, and bounded outputs suit this conversational use case; validate actual response quality and latency instead of assuming an improvement from parameter count.
 
 ## Implementation order and affected code
 
-1. **Model probe:** resolve runtime and checkpoint, produce a reproducible candidate, measure on iPhone. Reuse `ModelProbeView.swift` as diagnostics. Update `model-feasibility.yml`, `ios-model-device.yml`, `ios-build.yml`, relevant Xcode projects, and `scripts/measure_model.py` as required by the selected runtime. Preserve the known-good build as a rollback reference.
+1. **Model probe:** resolve runtime and checkpoint, produce a reproducible candidate, measure on iPhone. Reuse `ModelProbeView.swift` as diagnostics. Update the local build scripts, relevant Xcode projects, and `scripts/measure_model.py` as required by the selected runtime. Preserve the known-good build as a rollback reference. Do not consume more GitHub Actions minutes.
 2. **Chat redesign:** split `ChatView.swift` into header, message, composer, model-status, and menu views; introduce shared semantic colors and spacing. Coordinate `MemoryView.swift` appearance. Add real generation cancellation, model readiness, safe new-conversation behavior, and user-controlled scrolling to `ChatController.swift`.
 3. **Voice conversation:** add `VoiceConversationView` and a session coordinator, extend `SpeechContracts.swift`, `SpeechRecognitionService.swift`, and `SpeechSynthesisService.swift`, then wire the shared chat request path. Register new files in all relevant Xcode targets and preserve portable test boundaries in `Package.swift`.
-4. **Integration and acceptance:** switch the default bundled model only after feasibility passes; build the integrated candidate and complete device checks. Update README, TASKS, and device acceptance evidence with actual results. Existing T7 remains pending until device verification.
+4. **Integration and acceptance:** switch the default model only after feasibility passes; download it after app installation, build the integrated candidate locally, and complete device checks. Update README, TASKS, and device acceptance evidence with actual results. Existing T7 remains pending until device verification.
 
 The chat layout can be implemented while the model probe is being evaluated. Hands-free acceptance must use the chosen model and real speech services together.
 
@@ -78,11 +78,11 @@ The chat layout can be implemented while the model probe is being evaluated. Han
 - Small iPhone layouts, keyboard transitions, long Markdown replies, large accessibility text, VoiceOver, light/dark themes, and reduced motion remain usable. Memory proposals still require explicit approval.
 - Unit tests cover one-send-per-voice-turn, speech completion restarting capture only when active, mute/end/background cancellation, interrupted playback, failed startup, and stale event rejection. Preserve existing context and microphone tests.
 - Complete ten consecutive hands-free turns in each language, including long pauses, corrections, empty input, interruption, and stopping during each state. No crash, repeated greeting reset, duplicate sends, self-transcription, or microphone activity after exit.
-- Run portable Swift tests and Xcode simulator/device builds on the existing macOS CI runner. Validate real inference, audio routes, asset installation, airplane mode, memory, and thermal behavior on iPhone; this Linux workspace cannot establish those results.
+- Run portable Swift tests and local unsigned iPhone builds. Validate real inference, audio routes, asset installation, airplane mode after download, memory, and thermal behavior on iPhone; this Linux workspace cannot establish device results.
 - Deliver a commit-labeled IPA and measured comparison before declaring the model migration or device acceptance complete.
 
 ## Decisions
 
 - Confirmed: hands-free conversation and Qwen3.5 2B as the target model.
 - Proposed defaults: charcoal/sage UI, dark initial appearance with theme preference, text-only model use, non-thinking generation, alternating microphone/playback, and tap-to-interrupt.
-- Evidence still needed: selected runtime/checkpoint compatibility, exported size versus the existing cap, iPhone performance, and integrated voice reliability.
+- Evidence still needed: selected runtime/checkpoint compatibility, iPhone performance, downloaded-model recovery, and integrated voice reliability. The optional Kokoro on-device TTS path is implemented locally; Spanish and English pronunciation, memory use, and interruption behavior still need iPhone validation.

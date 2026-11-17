@@ -1,0 +1,33 @@
+Qwen3.5 diagnostic attribution
+
+Model source: Qwen/Qwen3.5-2B, revision 15852e8c16360a2fea060d615a32b45270f8a8fc
+https://huggingface.co/Qwen/Qwen3.5-2B
+License: Apache-2.0 (Qwen3.5-LICENSE.txt)
+
+Downloaded text-only 8-bit checkpoint: DreamFoundries/Qwen3.5-2B-8bit,
+revision 3212227ea0c612279c75597e2045c29a34910218
+https://huggingface.co/DreamFoundries/Qwen3.5-2B-8bit
+License shown on the model card: Apache-2.0
+
+MLX Swift, revision 19601207e9a0de51e03ee6ec0c3c5f3784275075
+https://github.com/ml-explore/mlx-swift
+License: MIT (MLXSwift-LICENSE.txt)
+The local Linux iPhone build uses the official 0.32.3 Cmlx.xcframework
+release asset, SHA-256 731dbfeebcba686e8c8face9c967eaa127e8c4d8611b5601d5d54f8f1fb4aa78,
+which includes the compiled iPhone Metal shader library.
+
+MLX Swift LM, revision 3b339ad6e3b3f44c8121ecff5131c7fd55e075e6
+https://github.com/ml-explore/mlx-swift-lm
+License: MIT (MLXSwiftLM-LICENSE.txt)
+
+Swift Transformers, revision b38443e44d93eca770f2eb68e2a4d0fa100f9aa2
+https://github.com/huggingface/swift-transformers
+License: Apache-2.0 (SwiftTransformers-LICENSE.txt)
+
+All model weights are downloaded after installation and verified against the
+pinned file sizes and SHA-256 hashes in the app.
+
+Kokoro speech runtime source: speech-swift revision
+468db5f29e1304a140e3b8d9bb9ec8f2162c13bc
+https://github.com/soniqo/speech-swift
+License: Apache-2.0 (KokoroRuntime-LICENSE.txt)

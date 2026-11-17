@@ -12,10 +12,23 @@
 		A10000000000000000000004 /* MarkdownNotesService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005 /* MarkdownNotesService.swift */; };
 		A10000000000000000000005 /* SpeechRecognitionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000006 /* SpeechRecognitionService.swift */; };
 		A10000000000000000000006 /* SpeechSynthesisService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000007 /* SpeechSynthesisService.swift */; };
+		A10000000000000000000009 /* MLXLLM in Frameworks */ = {isa = PBXBuildFile; productRef = H10000000000000000000002 /* MLXLLM */; };
 		A1000000000000000000000A /* ChatController.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000A /* ChatController.swift */; };
 		A1000000000000000000000B /* OnDeviceModelAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000B /* OnDeviceModelAdapter.swift */; };
 		A1000000000000000000000C /* MemoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000C /* MemoryView.swift */; };
 		A1000000000000000000000D /* SpeechContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000D /* SpeechContracts.swift */; };
+		A1000000000000000000000E /* VoiceConversationView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000E /* VoiceConversationView.swift */; };
+		A1000000000000000000000F /* ChatComponents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000F /* ChatComponents.swift */; };
+		A10000000000000000000010 /* KokoroSpeechSynthesisService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000010 /* KokoroSpeechSynthesisService.swift */; };
+		A10000000000000000000011 /* kokoro-model-manifest.json in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000011 /* kokoro-model-manifest.json */; };
+		A10000000000000000000012 /* KokoroTTS in Frameworks */ = {isa = PBXBuildFile; productRef = H10000000000000000000004 /* KokoroTTS */; };
+		A10000000000000000000014 /* CompanionPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000014 /* CompanionPrompt.swift */; };
+		A10000000000000000000017 /* Qwen35ChatModelAdapter.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000017 /* Qwen35ChatModelAdapter.swift */; };
+		A10000000000000000000018 /* Qwen35ModelStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000018 /* Qwen35ModelStore.swift */; };
+		A10000000000000000000019 /* Qwen35Resources in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000019 /* Qwen35Resources */; };
+		A10000000000000000000013 /* MLXLMCommon in Frameworks */ = {isa = PBXBuildFile; productRef = H10000000000000000000005 /* MLXLMCommon */; };
+		A10000000000000000000015 /* MLXHuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = H10000000000000000000006 /* MLXHuggingFace */; };
+		A10000000000000000000016 /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = H10000000000000000000008 /* Tokenizers */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -30,10 +43,18 @@
 		B1000000000000000000000B /* OnDeviceModelAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceModelAdapter.swift; sourceTree = "<group>"; };
 		B1000000000000000000000C /* MemoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MemoryView.swift; sourceTree = "<group>"; };
 		B1000000000000000000000D /* SpeechContracts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechContracts.swift; sourceTree = "<group>"; };
+		B1000000000000000000000E /* VoiceConversationView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceConversationView.swift; sourceTree = "<group>"; };
+		B1000000000000000000000F /* ChatComponents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChatComponents.swift; sourceTree = "<group>"; };
+		B10000000000000000000010 /* KokoroSpeechSynthesisService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KokoroSpeechSynthesisService.swift; sourceTree = "<group>"; };
+		B10000000000000000000011 /* kokoro-model-manifest.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = docs/kokoro-model-manifest.json; sourceTree = SOURCE_ROOT; };
+		B10000000000000000000014 /* CompanionPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionPrompt.swift; sourceTree = "<group>"; };
+		B10000000000000000000017 /* Qwen35ChatModelAdapter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Qwen35ChatModelAdapter.swift; sourceTree = "<group>"; };
+		B10000000000000000000018 /* Qwen35ModelStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Qwen35ModelStore.swift; sourceTree = "<group>"; };
+		B10000000000000000000019 /* Qwen35Resources */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Qwen35Resources; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		C10000000000000000000001 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C10000000000000000000001 /* Frameworks */ = {isa = PBXFrameworksBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000009 /* MLXLLM in Frameworks */, A10000000000000000000013 /* MLXLMCommon in Frameworks */, A10000000000000000000015 /* MLXHuggingFace in Frameworks */, A10000000000000000000016 /* Tokenizers in Frameworks */, A10000000000000000000012 /* KokoroTTS in Frameworks */,); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -51,6 +72,8 @@
 			sourceTree = "<group>";
 			children = (
 				B10000000000000000000001 /* CompaneraApp.swift */,
+				B10000000000000000000011 /* kokoro-model-manifest.json */,
+				B10000000000000000000019 /* Qwen35Resources */,
 				D10000000000000000000004 /* Features */,
 			);
 		};
@@ -70,6 +93,10 @@
 				B1000000000000000000000B /* OnDeviceModelAdapter.swift */,
 				B1000000000000000000000A /* ChatController.swift */,
 				B10000000000000000000002 /* ChatView.swift */,
+				B1000000000000000000000F /* ChatComponents.swift */,
+				B10000000000000000000014 /* CompanionPrompt.swift */,
+				B10000000000000000000017 /* Qwen35ChatModelAdapter.swift */,
+				B10000000000000000000018 /* Qwen35ModelStore.swift */,
 			);
 			path = Chat;
 			sourceTree = "<group>";
@@ -89,7 +116,9 @@
 			children = (
 				B10000000000000000000006 /* SpeechRecognitionService.swift */,
 				B1000000000000000000000D /* SpeechContracts.swift */,
+				B1000000000000000000000E /* VoiceConversationView.swift */,
 				B10000000000000000000007 /* SpeechSynthesisService.swift */,
+				B10000000000000000000010 /* KokoroSpeechSynthesisService.swift */,
 			);
 			path = Voice;
 			sourceTree = "<group>";
@@ -116,6 +145,13 @@
 			buildRules = ();
 			dependencies = ();
 			name = Companera;
+			packageProductDependencies = (
+				H10000000000000000000002 /* MLXLLM */,
+				H10000000000000000000005 /* MLXLMCommon */,
+				H10000000000000000000006 /* MLXHuggingFace */,
+				H10000000000000000000008 /* Tokenizers */,
+				H10000000000000000000004 /* KokoroTTS */,
+			);
 			productName = Companera;
 			productReference = B10000000000000000000003 /* Companera.app */;
 			productType = "com.apple.product-type.application";
@@ -135,6 +171,11 @@
 			developmentRegion = es;
 			knownRegions = (en, es, Base);
 			mainGroup = D10000000000000000000001;
+			packageReferences = (
+				H10000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */,
+				H10000000000000000000003 /* XCLocalSwiftPackageReference "KokoroRuntime" */,
+				H10000000000000000000007 /* XCRemoteSwiftPackageReference "swift-transformers" */,
+			);
 			productRefGroup = D10000000000000000000003 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
@@ -143,7 +184,7 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		C10000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		C10000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000011 /* kokoro-model-manifest.json in Resources */, A10000000000000000000019 /* Qwen35Resources in Resources */,); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -153,11 +194,17 @@
 			files = (
 				A10000000000000000000001 /* CompaneraApp.swift in Sources */,
 				A10000000000000000000002 /* ChatView.swift in Sources */,
+				A1000000000000000000000F /* ChatComponents.swift in Sources */,
+				A10000000000000000000014 /* CompanionPrompt.swift in Sources */,
+				A10000000000000000000017 /* Qwen35ChatModelAdapter.swift in Sources */,
+				A10000000000000000000018 /* Qwen35ModelStore.swift in Sources */,
 				A10000000000000000000003 /* MemoryStore.swift in Sources */,
 				A10000000000000000000004 /* MarkdownNotesService.swift in Sources */,
 				A10000000000000000000005 /* SpeechRecognitionService.swift in Sources */,
 				A1000000000000000000000D /* SpeechContracts.swift in Sources */,
+				A1000000000000000000000E /* VoiceConversationView.swift in Sources */,
 				A10000000000000000000006 /* SpeechSynthesisService.swift in Sources */,
+				A10000000000000000000010 /* KokoroSpeechSynthesisService.swift in Sources */,
 				A1000000000000000000000C /* MemoryView.swift in Sources */,
 				A1000000000000000000000B /* OnDeviceModelAdapter.swift in Sources */,
 				A1000000000000000000000A /* ChatController.swift in Sources */,
@@ -251,6 +298,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = app.companera.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "DEBUG QWEN35_INTEGRATED";
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -273,6 +321,7 @@
 				PRODUCT_BUNDLE_IDENTIFIER = app.companera.ios;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator";
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = QWEN35_INTEGRATED;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = 1;
@@ -280,6 +329,38 @@
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		H10000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/ml-explore/mlx-swift-lm.git";
+			requirement = {
+				kind = revision;
+				revision = 3b339ad6e3b3f44c8121ecff5131c7fd55e075e6;
+			};
+		};
+		H10000000000000000000007 /* XCRemoteSwiftPackageReference "swift-transformers" */ = { isa = XCRemoteSwiftPackageReference; repositoryURL = "https://github.com/huggingface/swift-transformers.git"; requirement = { kind = exactVersion; version = 1.3.0; }; };
+		H10000000000000000000003 /* XCLocalSwiftPackageReference "KokoroRuntime" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = Vendor/KokoroRuntime;
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		H10000000000000000000002 /* MLXLLM */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = H10000000000000000000001 /* XCRemoteSwiftPackageReference "mlx-swift-lm" */;
+			productName = MLXLLM;
+		};
+		H10000000000000000000005 /* MLXLMCommon */ = { isa = XCSwiftPackageProductDependency; package = H10000000000000000000001; productName = MLXLMCommon; };
+		H10000000000000000000006 /* MLXHuggingFace */ = { isa = XCSwiftPackageProductDependency; package = H10000000000000000000001; productName = MLXHuggingFace; };
+		H10000000000000000000008 /* Tokenizers */ = { isa = XCSwiftPackageProductDependency; package = H10000000000000000000007; productName = Tokenizers; };
+		H10000000000000000000004 /* KokoroTTS */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = H10000000000000000000003 /* XCLocalSwiftPackageReference "KokoroRuntime" */;
+			productName = KokoroTTS;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 	};
 	rootObject = E10000000000000000000002 /* Project object */;

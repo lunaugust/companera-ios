@@ -17,6 +17,8 @@ This identifies a Swift actor-isolation assertion in the audio-tap closure creat
 
 The implementation now creates the tap and permission callbacks outside the main actor, keeps converter access behind a lock, and delivers errors/UI changes through the main actor. Repeated taps are gated by idle/preparing/recording/stopping states. All session endings share an idempotent cleanup operation, and concurrent callers wait for its completion.
 
+The audio-level forwarding closure and speech-asset progress callbacks have also been moved to nonisolated factories before execution on the microphone or detached queues. This passed a local iOS build on November 13 but still needs a physical-device regression run.
+
 ## Preliminary refreshed-app feedback
 
 On November 11, 2026, the owner installed the iPhone candidate from [run 43107130026](https://github.com/lunaugust/companera-ios/actions/runs/43107130026), commit `8bdd26933ad2ac0bb71ba4aa8401ea9673817423`, and reported that it works in both English and Spanish. The specific voice, model, accessibility, and ten-turn scenarios were not individually reported, so this is encouraging smoke-test evidence rather than completion of the acceptance matrix below.
@@ -27,7 +29,11 @@ The iPhone CI artifact includes a commit-named unsigned IPA, build-info.txt, and
 
 For another failure, note its time and export the matching Companera or JetsamEvent `.ips` report from Settings → Privacy & Security → Analytics & Improvements → Analytics Data. Include the IPA/build identifier. With a connected Mac, use Console to capture the Microphone category for the last stage. Symbolicate unresolved application frames using the dSYM whose UUID matches the report.
 
-## Acceptance matrix (pending physical iPhone)
+## Integrated Qwen3.5 owner feedback — November 17, 2026
+
+The owner installed the integrated diagnostic IPA with iLoader and reported, “everything works as expected.” This is a successful overall device test report for the integrated candidate. The owner did not provide the form with template-check output, bilingual examples, first and subsequent load times, first-token latency, throughput, peak memory, thermals, storage, ten-turn counts, or accessibility observations. The individual matrix rows therefore remain unmeasured rather than being marked as passed. The production-bundle IPA created from the release commit is a new artifact and still requires an installation check.
+
+## Acceptance matrix (individual readings pending)
 
 Record the tested commit, iPhone model, OS build, asset state, result, and any report for each row. Compilation and mocked service tests do not establish speech quality or device acceptance.
 
@@ -52,10 +58,14 @@ Record the tested commit, iPhone model, OS build, asset state, result, and any r
 | Long pauses, corrections and empty input | Natural pauses do not split a turn unexpectedly; silence does not submit | Pending |
 | Mute, unmute and interrupt during playback | Capture pauses, reply may finish, interruption stops playback and returns to listening | Pending |
 | End or background during preparation, capture, generation and playback | Services stop, no stale send or recording after exit; explicit resume on return | Pending |
-| Qwen3.5 diagnostic and model comparison | Template check, offline bilingual follow-ups, load, latency, throughput, peak memory and thermal behavior measured | Pending |
+| Qwen3.5 diagnostic and model comparison | Install the [local inference IPA](QWEN35-INFERENCE-DEVICE-TEST.md), download and verify the pinned 2,020,105,267-byte 8-bit text checkpoint, then pass the template check and measure offline bilingual follow-ups, first and subsequent load, latency, throughput, peak memory, storage and thermal behavior | Pending owner iPhone run; local GPU samples and unsigned IPA build only |
+| Integrated Qwen3.5 and hands-free voice | Install the [local integrated IPA](QWEN35-INTEGRATED-DEVICE-TEST.md), download both verified model sets, then compare bilingual chat, approved memory and ten consecutive hands-free turns per language in airplane mode | Pending owner iPhone run; local unsigned build and 46 portable tests pass |
+| Qwen3.5 download-only iPhone check | Install the local 403,502-byte IPA, verify the after-install download, interrupted retry, and airplane-mode persistence using the same pinned model store; record displayed time and estimated storage | Pending owner run; [test steps](QWEN35-DOWNLOAD-DEVICE-TEST.md) |
+| Kokoro download and offline Spanish/English speech | Exact 334,489,413-byte model verified after download; `ef_dora` and `af_heart` speak clearly in airplane mode; measure load time and peak memory | Pending |
+| Kokoro with hands-free capture and interruption | Ten turns in each language, correct audio route, no self-transcription, End and interruption cancel playback once; Apple speech fallback remains usable | Pending |
 | Small screen, accessibility text, VoiceOver, appearance and Reduce Motion | Chat, memory and voice controls remain usable in light and dark modes | Pending |
 
-Do not mark T7 complete or replace the accepted installation link until the owner reports device acceptance. New artifacts are test candidates only.
+The owner has reported overall integrated device success. Keep individual readings open until they are provided, and identify the release IPA by its commit before using it as an installation artifact.
 
 ## Simulator visual review
 

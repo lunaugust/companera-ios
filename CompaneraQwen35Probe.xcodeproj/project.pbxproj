@@ -13,12 +13,14 @@
 		A10000000000000000000004 /* MarkdownNotesService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005 /* MarkdownNotesService.swift */; };
 		A10000000000000000000005 /* SpeechRecognitionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000006 /* SpeechRecognitionService.swift */; };
 		A10000000000000000000006 /* SpeechSynthesisService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000007 /* SpeechSynthesisService.swift */; };
-		A10000000000000000000008 /* ModelResources in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000009 /* ModelResources */; };
 		A10000000000000000000009 /* MLXLLM in Frameworks */ = {isa = PBXBuildFile; productRef = H10000000000000000000002 /* MLXLLM */; };
 		A10000000000000000000010 /* MLXLMCommon in Frameworks */ = {isa = PBXBuildFile; productRef = H10000000000000000000003 /* MLXLMCommon */; };
 		A10000000000000000000011 /* MLXHuggingFace in Frameworks */ = {isa = PBXBuildFile; productRef = H10000000000000000000004 /* MLXHuggingFace */; };
 		A10000000000000000000012 /* Tokenizers in Frameworks */ = {isa = PBXBuildFile; productRef = H10000000000000000000006 /* Tokenizers */; };
 		A1000000000000000000000D /* SpeechContracts.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000000D /* SpeechContracts.swift */; };
+		A10000000000000000000014 /* CompanionPrompt.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000014 /* CompanionPrompt.swift */; };
+		A10000000000000000000015 /* Qwen35Resources in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000015 /* Qwen35Resources */; };
+		A10000000000000000000016 /* Qwen35ModelStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000016 /* Qwen35ModelStore.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -29,9 +31,11 @@
 		B10000000000000000000005 /* MarkdownNotesService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MarkdownNotesService.swift; sourceTree = "<group>"; };
 		B10000000000000000000006 /* SpeechRecognitionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechRecognitionService.swift; sourceTree = "<group>"; };
 		B10000000000000000000007 /* SpeechSynthesisService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechSynthesisService.swift; sourceTree = "<group>"; };
-		B10000000000000000000009 /* ModelResources */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Qwen35Resources; sourceTree = "<group>"; };
 		B10000000000000000000003 /* Companera.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Companera.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B1000000000000000000000D /* SpeechContracts.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechContracts.swift; sourceTree = "<group>"; };
+		B10000000000000000000014 /* CompanionPrompt.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompanionPrompt.swift; sourceTree = "<group>"; };
+		B10000000000000000000015 /* Qwen35Resources */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Qwen35Resources; sourceTree = "<group>"; };
+		B10000000000000000000016 /* Qwen35ModelStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Qwen35ModelStore.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -53,7 +57,7 @@
 			sourceTree = "<group>";
 			children = (
 				B10000000000000000000001 /* Qwen35ProbeApp.swift */,
-				B10000000000000000000009 /* ModelResources */,
+				B10000000000000000000015 /* Qwen35Resources */,
 				D10000000000000000000004 /* Features */,
 			);
 		};
@@ -72,6 +76,8 @@
 			children = (
 				B10000000000000000000002 /* ChatView.swift */,
 				B10000000000000000000013 /* Qwen35ContextBudget.swift */,
+				B10000000000000000000014 /* CompanionPrompt.swift */,
+				B10000000000000000000016 /* Qwen35ModelStore.swift */,
 			);
 			path = Chat;
 			sourceTree = "<group>";
@@ -154,7 +160,7 @@
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		C10000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000008 /* ModelResources in Resources */,); runOnlyForDeploymentPostprocessing = 0; };
+		C10000000000000000000003 /* Resources */ = {isa = PBXResourcesBuildPhase; buildActionMask = 2147483647; files = (A10000000000000000000015 /* Qwen35Resources in Resources */,); runOnlyForDeploymentPostprocessing = 0; };
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
@@ -164,6 +170,8 @@
 			files = (
 				A10000000000000000000001 /* Qwen35ProbeApp.swift in Sources */,
 				A10000000000000000000013 /* Qwen35ContextBudget.swift in Sources */,
+				A10000000000000000000014 /* CompanionPrompt.swift in Sources */,
+				A10000000000000000000016 /* Qwen35ModelStore.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

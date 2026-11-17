@@ -74,14 +74,25 @@ protocol SpeechOutput {
     func speakReply(_ text: String, languageCode: String) -> Bool
 }
 
-enum SpeechPlaybackResult: Sendable { case finished, cancelled }
+enum SpeechPlaybackResult: Sendable { case finished, cancelled, failed }
 
 @MainActor
 protocol VoiceSpeechOutput: SpeechOutput {
     func isAvailable(languageCode: String) -> Bool
-    /// The completion is delivered exactly once for a successfully started utterance.
+    /// Delivers finish, cancellation, or startup failure for this utterance.
     func speakReply(_ text: String, languageCode: String,
                     completion: @escaping @MainActor (SpeechPlaybackResult) -> Void) -> Bool
+}
+
+@MainActor
+protocol DownloadableVoiceOutput: VoiceSpeechOutput {
+    var isVoiceModelReady: Bool { get }
+    func prepareInstalled() async
+    func installVoiceModel(progress: @escaping @MainActor (VoiceModelPreparationUpdate) -> Void) async throws
+}
+
+enum VoiceModelPreparationUpdate: Sendable {
+    case downloading(Double), verifying, preparing
 }
 
 enum RecordingState { case idle, preparing, recording, stopping }
@@ -213,11 +224,11 @@ struct VoiceConversationMachine {
         muted = value
         if value {
             switch state {
-            case .preparing, .listening, .finishingTurn:
+            case .preparing, .listening:
                 operationID = nil
                 state = .muted
                 return [.cancelCapture]
-            default: return [] // An in-flight reply is allowed to finish.
+            default: return [] // A turn already finishing, or its reply, may complete.
             }
         }
         if state == .muted { return prepareCapture() }
@@ -285,6 +296,7 @@ final class VoiceConversationCoordinator {
     private(set) var level: Float = 0
     private(set) var errorMessage: String?
     private(set) var assetProgress: Double?
+    private(set) var needsSpeechAssets = false
     var state: VoiceConversationMachine.State { machine.state }
     var transcript: String { machine.transcript }
     var muted: Bool { machine.muted }
@@ -316,10 +328,12 @@ final class VoiceConversationCoordinator {
     }
 
     func start(installMissingAssets: Bool = false) {
+        let effects = machine.begin()
+        guard !effects.isEmpty else { return }
         installAssets = installMissingAssets
         errorMessage = nil
         assetProgress = nil
-        let effects = machine.begin()
+        needsSpeechAssets = false
         guard output.isAvailable(languageCode: language.rawValue) else {
             if let id = machine.operationID {
                 fail(id, message: message("No hay una voz instalada para este idioma.", "No voice is installed for this language."))
@@ -334,9 +348,19 @@ final class VoiceConversationCoordinator {
     }
     func setMuted(_ value: Bool) { apply(machine.setMuted(value)) }
     func interruptPlayback() { apply(machine.interruptPlayback()) }
-    func interruptSession() { apply(machine.interruptSession()) }
+    func interruptSession() {
+        if machine.state == .generating { transcriptSubmitted = false }
+        apply(machine.interruptSession())
+    }
     func resume() { apply(machine.resume()) }
-    func end() { apply(machine.end()) }
+    func end() {
+        if machine.state == .generating { transcriptSubmitted = false }
+        apply(machine.end())
+    }
+    func endAndRecoverTranscript() -> String {
+        end()
+        return recoverableTranscript.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
 
     private func message(_ spanish: String, _ english: String) -> String {
         language == .spanishArgentina ? spanish : english
@@ -356,7 +380,9 @@ final class VoiceConversationCoordinator {
                     guard let self else { return }
                     let reply = await self.generate(text)
                     guard self.machine.operationID == id else { return }
-                    if let reply { self.apply(self.machine.generated(reply, operation: id)) }
+                    if let reply, !reply.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        self.apply(self.machine.generated(reply, operation: id))
+                    }
                     else {
                         self.transcriptSubmitted = false
                         self.fail(id, message: self.message("No se pudo generar una respuesta.", "Couldn't generate a reply."))
@@ -378,6 +404,7 @@ final class VoiceConversationCoordinator {
                     switch result {
                     case .finished: self.apply(self.machine.playbackFinished(id))
                     case .cancelled: self.fail(id, message: self.message("Se interrumpió la reproducción de voz.", "Speech playback was interrupted."))
+                    case .failed: self.fail(id, message: self.message("No se pudo reproducir la respuesta.", "Couldn't play the reply."))
                     }
                 }
                 if !started { fail(id, message: message("No hay una voz instalada para este idioma.", "No voice is installed for this language.")) }
@@ -396,12 +423,8 @@ final class VoiceConversationCoordinator {
             await previousGeneration?.value
             guard let self, self.machine.operationID == id, !Task.isCancelled else { return }
             do {
-                let session = try await self.input.start(language: self.language, installMissingAssets: self.installAssets) { [weak self] progress in
-                    Task { @MainActor in
-                        guard self?.machine.operationID == id else { return }
-                        self?.assetProgress = progress
-                    }
-                }
+                let session = try await self.input.start(language: self.language, installMissingAssets: self.installAssets,
+                                                         onAssetProgress: Self.assetProgressHandler(self, operation: id))
                 guard self.machine.operationID == id, !Task.isCancelled else { await session.cancel(); return }
                 self.capture = session
                 _ = self.machine.captureStarted(id)
@@ -424,12 +447,24 @@ final class VoiceConversationCoordinator {
                         self.fail(id, message: self.message("Se interrumpió el micrófono.", "The microphone was interrupted."))
                     } catch {
                         guard let self, self.machine.operationID == id else { return }
-                        self.fail(id, message: (error as? SpeechServiceError)?.description(for: self.language) ?? error.localizedDescription)
+                        self.fail(id, message: (error as? SpeechServiceError)?.description(for: self.language) ?? error.localizedDescription,
+                                  needsSpeechAssets: Self.isMissingSpeechAssets(error))
                     }
                 }
             } catch {
                 guard self.machine.operationID == id, !(error is CancellationError) else { return }
-                self.fail(id, message: (error as? SpeechServiceError)?.description(for: self.language) ?? error.localizedDescription)
+                self.fail(id, message: (error as? SpeechServiceError)?.description(for: self.language) ?? error.localizedDescription,
+                          needsSpeechAssets: Self.isMissingSpeechAssets(error))
+            }
+        }
+    }
+
+    nonisolated private static func assetProgressHandler(_ coordinator: VoiceConversationCoordinator,
+                                                         operation id: UUID) -> @Sendable (Double) -> Void {
+        { [weak coordinator] progress in
+            Task { @MainActor in
+                guard coordinator?.machine.operationID == id else { return }
+                coordinator?.assetProgress = progress
             }
         }
     }
@@ -464,9 +499,16 @@ final class VoiceConversationCoordinator {
         }
     }
 
-    private func fail(_ id: UUID, message: String) {
+    private static func isMissingSpeechAssets(_ error: Error) -> Bool {
+        guard let error = error as? SpeechServiceError else { return false }
+        if case .speechAssetsNotInstalled = error { return true }
+        return false
+    }
+
+    private func fail(_ id: UUID, message: String, needsSpeechAssets: Bool = false) {
         guard machine.operationID == id else { return }
         errorMessage = message
+        self.needsSpeechAssets = needsSpeechAssets
         apply(machine.fail(operation: id))
     }
 }

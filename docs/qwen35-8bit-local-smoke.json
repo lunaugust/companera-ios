@@ -1,0 +1,59 @@
+{
+  "candidate_revision": "3212227ea0c612279c75597e2045c29a34910218",
+  "variant": "community8",
+  "official_template_revision": "15852e8c16360a2fea060d615a32b45270f8a8fc",
+  "mlx": "0.32.3",
+  "mlx_lm": "0.32.2",
+  "transformers": "5.22.2",
+  "device": "Device(gpu, 0)",
+  "cuda_home": true,
+  "config_alias_for_python_loader": null,
+  "model_load_seconds": 2.3779448609966494,
+  "scenarios": [
+    {
+      "scenario": "spanish_open",
+      "input_tokens": 148,
+      "first_text_seconds": 0.9763689960018382,
+      "elapsed_seconds": 1.1321793720017013,
+      "output_tokens": 22,
+      "output_tokens_per_second": 141.13040954866995,
+      "peak_mlx_memory_gb": 2.292458728,
+      "reply": "¡Claro que sí, amiga! Me encanta escuchar lo que pasa. ¿Qué te pasó hoy?",
+      "nonempty_without_reasoning_markup": true
+    },
+    {
+      "scenario": "english_open",
+      "input_tokens": 120,
+      "first_text_seconds": 0.16309200500109,
+      "elapsed_seconds": 0.3269707119980012,
+      "output_tokens": 23,
+      "output_tokens_per_second": 140.3660671375416,
+      "peak_mlx_memory_gb": 2.292458728,
+      "reply": "Of course. I'm here to listen whenever you need to talk. What happened today that felt so challenging?",
+      "nonempty_without_reasoning_markup": true
+    },
+    {
+      "scenario": "spanish_note_followup",
+      "input_tokens": 203,
+      "first_text_seconds": 0.27022812599898316,
+      "elapsed_seconds": 0.2911750839994056,
+      "output_tokens": 4,
+      "output_tokens_per_second": 191.14459584152672,
+      "peak_mlx_memory_gb": 2.365367528,
+      "reply": "Té.",
+      "nonempty_without_reasoning_markup": true
+    },
+    {
+      "scenario": "english_note_followup",
+      "input_tokens": 167,
+      "first_text_seconds": 0.2037299619987607,
+      "elapsed_seconds": 0.2316245069996512,
+      "output_tokens": 5,
+      "output_tokens_per_second": 179.3965244335597,
+      "peak_mlx_memory_gb": 2.365367528,
+      "reply": "I prefer tea.",
+      "nonempty_without_reasoning_markup": true
+    }
+  ],
+  "quality_review_required": true
+}

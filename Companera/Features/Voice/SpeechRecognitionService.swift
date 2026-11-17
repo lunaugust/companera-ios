@@ -128,9 +128,7 @@ public final class SpeechRecognitionSession: SpeechSession {
             self.analyzer = analyzer
             let bridge = SpeechAudioInputBridge(converter: converter, continuation: inputContinuation,
                                                onError: Self.conversionErrorHandler(self),
-                                               onLevel: { [updateContinuation] level in
-                                                   updateContinuation.yield(.audioLevel(level))
-                                               })
+                                               onLevel: Self.audioLevelHandler(updateContinuation))
             inputBridge = bridge
             resultTask = Task { [weak self, transcriber] in
                 do {
@@ -186,6 +184,12 @@ public final class SpeechRecognitionSession: SpeechSession {
         { [weak session] error in
             Task { @MainActor in await session?.close(finalize: false, error: error) }
         }
+    }
+
+    nonisolated private static func audioLevelHandler(
+        _ continuation: AsyncThrowingStream<SpeechRecognitionUpdate, Error>.Continuation
+    ) -> @Sendable (Float) -> Void {
+        { level in continuation.yield(.audioLevel(level)) }
     }
 
     nonisolated private static func observeInterruptions(_ session: SpeechRecognitionSession) -> NSObjectProtocol {
